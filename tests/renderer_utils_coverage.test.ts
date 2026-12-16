@@ -1,4 +1,3 @@
-import { safeAddColorStop } from '../src/renderer-utils';
 import { describe, it, expect, vi } from 'vitest';
 
 // Mock input-state to control joystick state

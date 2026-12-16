@@ -15,7 +15,7 @@ let gameOverContainer: HTMLElement | null = null;
 const buttons: Record<string, HTMLButtonElement> = {};
 
 function getLeaderboardElement(currentScore: number = -1): HTMLElement {
-    let leaderboard = [];
+    let leaderboard;
     try {
         const parsed = JSON.parse(localStorage.getItem('crowdLeaderboard') || '[]');
         if (!Array.isArray(parsed)) {
@@ -248,7 +248,7 @@ function setupShopHelp(stage: HTMLElement): void {
   panel.append(title, intro, list, foot);
 
   const stop = (e: Event) => e.stopPropagation();
-  toggle.addEventListener('click', (e) => { stop(e); setHelpOpen(panel, toggle, panel.hidden); });
+  toggle.addEventListener('click', (e) => { stop(e); setHelpOpen(panel, toggle, Boolean(panel.hidden)); });
   panel.addEventListener('click', (e) => { stop(e); setHelpOpen(panel, toggle, false); });
   stage.append(toggle, panel);
 }
