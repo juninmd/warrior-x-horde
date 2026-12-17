@@ -35,14 +35,22 @@ jobs:
       - run: pnpm run coverage
 
   e2e:
-    name: Build and E2E (${{ matrix.shard }}/2)
+    name: Build and E2E (${{ matrix.group }})
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        # E2E dominated the run (~5 min on one worker); two shards halve it.
-        shard: [1, 2]
+        # E2E dominated the run (~5 min on one worker), so it runs in two parallel jobs.
+        # `--shard=N/2` split by test count, not duration: shard 1 got the whole Homologation
+        # suite (~3 min, incl. the 2-min every-level test) plus more, ~4.2 min vs ~1.2 min.
+        # Split by duration instead: the same regex selects and inverts, so every test runs
+        # in exactly one job, including new specs.
+        include:
+          - group: homologation
+            grep-flag: --grep
+          - group: rest
+            grep-flag: --grep-invert
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -71,12 +79,15 @@ jobs:
       - name: Install system deps only
         if: steps.pwcache.outputs.cache-hit == 'true'
         run: pnpm exec playwright install-deps chromium
-      - run: pnpm exec playwright test --shard=${{ matrix.shard }}/2
+      - run: pnpm exec playwright test "$GREP_FLAG" "$GREP_PATTERN"
+        env:
+          GREP_FLAG: ${{ matrix.grep-flag }}
+          GREP_PATTERN: Homologation
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: playwright-report-${{ matrix.shard }}
+          name: playwright-report-${{ matrix.group }}
           path: playwright-report/
           retention-days: 7
 
