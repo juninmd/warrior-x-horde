@@ -590,8 +590,8 @@ export function createBoss(canvasWidth: number, level: number): Boss {
   const bossHp = (80 + level * 30) * 30; // Aumentado para desafiar mais
 
   // Determinar o tipo de boss baseado no nível (1-9)
-  let type: Boss['type'] = 'beast';
-  let color = '#8B0000';
+  let type: Boss['type'];
+  let color: string;
 
   switch (level) {
     case 1:

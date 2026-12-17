@@ -107,7 +107,6 @@ function findNearestTarget(shooter: Soldier, hordes: EnemyHorde[], boss: Boss | 
     const distSq = dx * dx + dy * dy;
     /* v8 ignore start */
     if (distSq < nearestDistSq && boss.y < shooter.y) {
-      nearestDistSq = distSq;
       nearest = { x: boss.x + boss.width / 2, y: boss.y + boss.height / 2 };
     }
     /* v8 ignore stop */
@@ -587,7 +586,7 @@ export function updateBullets(entities: Entities, gameState: GameState, dtFactor
       const boss = entities.boss;
 
       // Hitbox diferente para nave mãe (área circular no topo)
-      let hitBoss = false;
+      let hitBoss: boolean;
       if (boss.type === 'mothership') {
         // A nave está no centro do topo, hitbox circular
         const shipCenterX = boss.x;

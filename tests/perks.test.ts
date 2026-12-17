@@ -76,13 +76,14 @@ describe('perk modal', () => {
 
 import { resolveEnemyBullets } from '../src/boss-ai';
 import { gameState, resetGameState } from '../src/gameState';
-import { createInitialEntities } from '../src/entities';
 import { pickPerk as pick, resetPerks as reset } from '../src/perks';
+
+// vi.mock is hoisted to the top of the file, so these apply to the whole file.
+vi.mock('../src/game', () => ({ triggerScreenShake: vi.fn(), triggerHitStop: vi.fn() }));
+vi.mock('../src/renderer', () => ({ addExplosion: vi.fn(), addFloatingText: vi.fn(), addParticle: vi.fn() }));
 
 describe('perks in combat', () => {
   it('shield blocks a projectile; armor reduces boss damage but never below 1', () => {
-    vi.mock('../src/game', () => ({ triggerScreenShake: vi.fn(), triggerHitStop: vi.fn() }));
-    vi.mock('../src/renderer', () => ({ addExplosion: vi.fn(), addFloatingText: vi.fn(), addParticle: vi.fn() }));
     reset(); resetGameState();
     const e = createInitialEntities(480, 800);
     const s = e.playerArmy.soldiers[0];

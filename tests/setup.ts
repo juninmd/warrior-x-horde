@@ -1,5 +1,5 @@
 // Mock dependencies
-import { vi } from 'vitest';
+import { afterAll, vi } from 'vitest';
 
 // Mock Canvas API
 class CanvasRenderingContext2DMock {
@@ -91,11 +91,24 @@ window.HTMLAudioElement.prototype.load = vi.fn();
 window.HTMLAudioElement.prototype.cloneNode = vi.fn(function() { return this; });
 
 // Mock requestAnimationFrame
+// The game loop re-schedules itself every frame. Track pending frames and clear them when a
+// test file ends, so no frame fires after the file's DOM environment is torn down.
+const pendingFrames = new Set<ReturnType<typeof setTimeout>>();
 window.requestAnimationFrame = vi.fn((callback) => {
-  return setTimeout(callback, 16);
+  const id = setTimeout(() => {
+    pendingFrames.delete(id);
+    (callback as () => void)();
+  }, 16);
+  pendingFrames.add(id);
+  return id;
 });
 window.cancelAnimationFrame = vi.fn((id) => {
+  pendingFrames.delete(id);
   clearTimeout(id);
+});
+afterAll(() => {
+  for (const id of pendingFrames) clearTimeout(id);
+  pendingFrames.clear();
 });
 
 // Mock LocalStorage

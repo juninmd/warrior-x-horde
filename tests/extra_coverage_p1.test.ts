@@ -80,6 +80,10 @@ vi.mock('../src/ui-overlay', async () => {
     };
 });
 
+// game.ts registers its buy handler at import time. Vitest 5 clears mock history before
+// each test (clearMocks defaults to true), so capture the handler while the call is recorded.
+const registeredBuyHandler = (uiOverlay.setupShopUI as any).mock.calls[0][0];
+
 describe('Extra Coverage Part 1', () => {
 
     describe('Audio', () => {
@@ -243,7 +247,7 @@ describe('Extra Coverage Part 1', () => {
         });
 
         it('should handle buy actions (Nuke with Boss, Recharge)', () => {
-             const handleBuy = (uiOverlay.setupShopUI as any).mock.calls[0][0];
+             const handleBuy = registeredBuyHandler;
 
              // Setup entities via _testing
              const boss: any = {
