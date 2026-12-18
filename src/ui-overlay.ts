@@ -194,6 +194,15 @@ function createShopButton(item: ShopItem): HTMLButtonElement {
 
 // --- Help panel (explains every item; toggled by the "?" button) ---
 let helpTimer: ReturnType<typeof setTimeout> | null = null;
+let shopHelpBtn: HTMLButtonElement | null = null;
+let shopHelpPanel: HTMLElement | null = null;
+
+interface ShopButtonRef {
+  btn: HTMLButtonElement;
+  item: ShopItem;
+  priceEl: Element | null;
+}
+const shopButtons: ShopButtonRef[] = [];
 
 /* v8 ignore start */
 function setHelpOpen(panel: HTMLElement, toggle: HTMLButtonElement, open: boolean): void {
@@ -252,6 +261,8 @@ function setupShopHelp(stage: HTMLElement): void {
   toggle.addEventListener('click', (e) => { stop(e); setHelpOpen(panel, toggle, Boolean(panel.hidden)); });
   panel.addEventListener('click', (e) => { stop(e); setHelpOpen(panel, toggle, false); });
   stage.append(toggle, panel);
+  shopHelpBtn = toggle;
+  shopHelpPanel = panel;
 }
 
 // --- Setup Shop UI ---
@@ -269,8 +280,10 @@ export function setupShopUI(onBuy: BuyAction): void {
   shopContainer.setAttribute('aria-label', 'Loja de reforços');
   stage.appendChild(shopContainer);
 
+  shopButtons.length = 0;
   SHOP_ITEMS.forEach(item => {
     const btn = createShopButton(item);
+    const priceEl = btn.querySelector('.shop-price');
     btn.addEventListener('click', (e: Event) => {
       e.stopPropagation();
       vibrate(15);
@@ -278,6 +291,7 @@ export function setupShopUI(onBuy: BuyAction): void {
     });
     shopContainer!.appendChild(btn);
     buttons[item.id] = btn;
+    shopButtons.push({ btn, item, priceEl });
   });
 
   setupShopHelp(stage);
@@ -290,25 +304,22 @@ export function updateShopUI(gameState: GameState): void {
   // Only touch the DOM when the value actually changes (avoids per-frame style recalc)
   if (document.body.classList.contains('playing') !== active) document.body.classList.toggle('playing', active);
 
-  const helpBtn = document.getElementById('shopHelpBtn');
   if (!active) {
     if (shopContainer.style.display !== 'none') shopContainer.style.display = 'none';
     /* v8 ignore start */
-    if (helpBtn && helpBtn.style.display !== 'none') {
-      helpBtn.style.display = 'none';
-      const panel = document.getElementById('shopHelp');
-      if (panel) panel.hidden = true;
+    if (shopHelpBtn && shopHelpBtn.style.display !== 'none') {
+      shopHelpBtn.style.display = 'none';
+      if (shopHelpPanel) shopHelpPanel.hidden = true;
     }
     /* v8 ignore stop */
     return;
   }
   if (shopContainer.style.display !== 'flex') shopContainer.style.display = 'flex';
-  if (helpBtn && helpBtn.style.display !== 'flex') helpBtn.style.display = 'flex';
+  if (shopHelpBtn && shopHelpBtn.style.display !== 'flex') shopHelpBtn.style.display = 'flex';
 
   currentLevelForShop = gameState.currentLevel;
-  Object.entries(buttons).forEach(([id, btn]) => {
-      const item = SHOP_ITEMS.find(i => i.id === id);
-      if (!item) return; // e.g. the super cannon button lives in this map too
+  for (let i = 0; i < shopButtons.length; i++) {
+      const { btn, item, priceEl } = shopButtons[i];
       const price = getPrice(item, gameState.currentLevel);
       const reason = blockedReason(item, gameState);
       const shouldDisable = reason !== null;
@@ -318,10 +329,10 @@ export function updateShopUI(gameState: GameState): void {
         : reason === 'max' ? 'MÁX'
         : reason === 'ready' ? 'PRONTO'
         : `💰 ${fmtPrice(price)}`;
-      const priceEl = btn.querySelector('.shop-price');
       if (priceEl && priceEl.textContent !== label) priceEl.textContent = label;
-      if (btn.dataset.reason !== (reason ?? '')) btn.dataset.reason = reason ?? '';
-  });
+      const reasonAttr = reason ?? '';
+      if (btn.dataset.reason !== reasonAttr) btn.dataset.reason = reasonAttr;
+  }
 }
 
 let currentLevelForShop = 1;
