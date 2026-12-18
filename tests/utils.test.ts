@@ -87,6 +87,20 @@ describe('utils', () => {
         const bounds = getArmyBounds(army);
         expect(bounds).toEqual({ left: 100, right: 100, top: 100, bottom: 100 });
     });
+
+    it('should return center point when all soldiers are dead', () => {
+      const army: Army = {
+        centerX: 120,
+        centerY: 340,
+        soldiers: [
+          { x: 10, y: 10, size: 5, isAlive: false },
+          { x: 20, y: 20, size: 5, isAlive: false },
+        ]
+      } as any;
+
+      const bounds = getArmyBounds(army);
+      expect(bounds).toEqual({ left: 120, right: 120, top: 340, bottom: 340 });
+    });
   });
 
   describe('getEntityBounds', () => {

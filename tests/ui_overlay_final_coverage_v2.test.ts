@@ -95,6 +95,24 @@ describe('UI Overlay Final Coverage', () => {
         expect(content?.innerHTML).toContain('S');
     });
 
+    it('should assign Rank D (score < 500)', () => {
+        setupGameOverUI(vi.fn(), vi.fn());
+        gameState.score = 100;
+        showGameOverScreen(gameState);
+        const content = document.querySelector('.game-over-content');
+        expect(content?.innerHTML).toContain('>D</span>');
+    });
+
+    it('should show the new high score banner when the record flag is set', () => {
+        setupGameOverUI(vi.fn(), vi.fn());
+        gameState.score = 1000;
+        gameState.highScore = 1000;
+        gameState.newRecordReached = true;
+        showGameOverScreen(gameState);
+        const content = document.querySelector('.game-over-content');
+        expect(content?.innerHTML).toContain('NEW HIGH SCORE');
+    });
+
     it('should handle updateShopUI when container is missing', () => {
         // Container is null due to resetContainers
         updateShopUI(gameState);

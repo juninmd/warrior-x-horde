@@ -140,4 +140,49 @@ describe('SettingsManager Coverage', () => {
 
     setItemSpy.mockRestore();
   });
+
+  it('should fall back to defaults for non-object stored payloads', () => {
+    for (const payload of ['null', '[]', '"text"', '42']) {
+      localStorage.setItem('crowdRunnerSettings', payload);
+      (SettingsManager as any).instance = null;
+      const sm = SettingsManager.getInstance();
+      expect(sm.quality).toBe('auto');
+      expect(sm.hapticsEnabled).toBe(true);
+      expect(sm.soundEnabled).toBe(true);
+      expect(sm.highContrastEnabled).toBe(false);
+    }
+  });
+
+  it('should sanitize invalid field types and clamp volume', () => {
+    localStorage.setItem('crowdRunnerSettings', JSON.stringify({
+      hapticsEnabled: 'yes',
+      soundEnabled: 0,
+      highContrastEnabled: 'true',
+      masterVolume: 'loud',
+      quality: 'low'
+    }));
+    (SettingsManager as any).instance = null;
+    let sm = SettingsManager.getInstance();
+    expect(sm.hapticsEnabled).toBe(true);
+    expect(sm.soundEnabled).toBe(true);
+    expect(sm.highContrastEnabled).toBe(false);
+    expect(sm.quality).toBe('low');
+
+    localStorage.setItem('crowdRunnerSettings', '{"quality":"high","masterVolume":1e400}');
+    (SettingsManager as any).instance = null;
+    sm = SettingsManager.getInstance();
+    expect(sm.quality).toBe('high');
+  });
+
+  it('should clamp stored master volume into [0, 1]', () => {
+    localStorage.setItem('crowdRunnerSettings', '{"quality":"high","masterVolume":5}');
+    (SettingsManager as any).instance = null;
+    let sm = SettingsManager.getInstance();
+    expect((sm as any).settings.masterVolume).toBe(1);
+
+    localStorage.setItem('crowdRunnerSettings', '{"quality":"auto","masterVolume":-0.5}');
+    (SettingsManager as any).instance = null;
+    sm = SettingsManager.getInstance();
+    expect((sm as any).settings.masterVolume).toBe(0);
+  });
 });

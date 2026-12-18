@@ -29,18 +29,30 @@ export class SettingsManager {
   }
 
   private loadSettings(): GameSettings {
+    const defaults = this.defaultSettings();
     try {
       const stored = localStorage.getItem('crowdRunnerSettings');
       if (stored) {
-        const parsed = JSON.parse(stored) as Partial<GameSettings>;
-        const merged = { ...this.defaultSettings(), ...parsed };
-        if (!['auto', 'low', 'high'].includes(merged.quality)) merged.quality = 'auto';
-        return merged;
+        const parsed: unknown = JSON.parse(stored);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return defaults;
+        const raw = parsed as Partial<Record<keyof GameSettings, unknown>>;
+        const quality = raw.quality === 'auto' || raw.quality === 'low' || raw.quality === 'high'
+          ? raw.quality
+          : defaults.quality;
+        return {
+          hapticsEnabled: typeof raw.hapticsEnabled === 'boolean' ? raw.hapticsEnabled : defaults.hapticsEnabled,
+          masterVolume: typeof raw.masterVolume === 'number' && Number.isFinite(raw.masterVolume)
+            ? Math.min(1, Math.max(0, raw.masterVolume))
+            : defaults.masterVolume,
+          quality,
+          soundEnabled: typeof raw.soundEnabled === 'boolean' ? raw.soundEnabled : defaults.soundEnabled,
+          highContrastEnabled: typeof raw.highContrastEnabled === 'boolean' ? raw.highContrastEnabled : defaults.highContrastEnabled,
+        };
       }
     } catch (e) {
       console.warn('Failed to load settings', e);
     }
-    return this.defaultSettings();
+    return defaults;
   }
 
   private defaultSettings(): GameSettings {

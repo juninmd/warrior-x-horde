@@ -555,9 +555,10 @@ function gameLoop(currentTime: number = 0): void {
     // superCannonButton.style.display = 'none'; // Handled in UI update now
 
     // Salvar high score
-    /* v8 ignore next 3 */
+    /* v8 ignore next 4 */
     if (gameState.score > gameState.highScore) {
       gameState.highScore = gameState.score;
+      gameState.newRecordReached = true;
     }
 
     // Salvar High Score Distance
