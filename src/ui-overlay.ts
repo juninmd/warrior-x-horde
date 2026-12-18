@@ -2,6 +2,7 @@
 import { GameState, BeforeInstallPromptEvent } from './types';
 import { vibrate } from './input';
 import { formatRunTime } from './utils';
+import { rankFor } from './hud';
 import { VICTORY_TEXT, getDefeatLine } from './story';
 import { SHOP_ITEMS, getPrice, cooldownLeft, blockedReason } from './shop-catalog';
 import type { ShopItem, ShopType } from './shop-catalog';
@@ -464,12 +465,7 @@ export function showGameOverScreen(gameState: GameState): void {
     const content = gameOverContainer.querySelector('.game-over-content') as HTMLElement;
     if (!content) return;
 
-    let rank = 'C';
-    let rankColor = '#95a5a6';
-    if (gameState.score >= 5000) { rank = 'S'; rankColor = '#FFD700'; }
-    else if (gameState.score >= 3000) { rank = 'A'; rankColor = '#9B59B6'; }
-    else if (gameState.score >= 1000) { rank = 'B'; rankColor = '#3498DB'; }
-    else if (gameState.score >= 500) { rank = 'C'; rankColor = '#2ECC71'; }
+    const { rank, color: rankColor } = rankFor(gameState.score);
 
     content.style.borderColor = titleColor;
     content.style.boxShadow = `0 0 30px ${isVictory ? 'rgba(46, 204, 113, 0.3)' : 'rgba(231, 76, 60, 0.3)'}`;
@@ -479,7 +475,7 @@ export function showGameOverScreen(gameState: GameState): void {
 
     content.replaceChildren();
 
-    if (gameState.score > gameState.highScore) {
+    if (gameState.newRecordReached || gameState.score > gameState.highScore) {
         const recordBanner = document.createElement('div');
         recordBanner.textContent = '👑 NEW HIGH SCORE! 👑';
         recordBanner.style.color = '#FFD700';

@@ -340,6 +340,7 @@ describe('Collisions', () => {
             checkCollisions(entities, gameState);
 
             expect(gameState.highScore).toBe(100);
+            expect(gameState.newRecordReached).toBe(true);
             expect(localStorage.getItem('crowdHighScore')).toBe('100');
         });
     });

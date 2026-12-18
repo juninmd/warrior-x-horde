@@ -36,18 +36,19 @@ export interface Rect {
  * Calculates the bounding box of an army based on its soldiers.
  */
 export function getArmyBounds(army: Army): Rect {
-  if (army.soldiers.length === 0) {
-    return { left: army.centerX, right: army.centerX, top: army.centerY, bottom: army.centerY };
-  }
-
   let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
+  let hasAlive = false;
   for (const soldier of army.soldiers) {
     if (soldier.isAlive) {
+      hasAlive = true;
       left = Math.min(left, soldier.x - soldier.size);
       right = Math.max(right, soldier.x + soldier.size);
       top = Math.min(top, soldier.y - soldier.size);
       bottom = Math.max(bottom, soldier.y + soldier.size);
     }
+  }
+  if (!hasAlive) {
+    return { left: army.centerX, right: army.centerX, top: army.centerY, bottom: army.centerY };
   }
   return { left, right, top, bottom };
 }

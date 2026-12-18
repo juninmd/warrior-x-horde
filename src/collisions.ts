@@ -506,6 +506,7 @@ export function checkCollisions(entities: Entities, gameState: GameState): void 
     // Update High Score immediately for safety
     if (gameState.score > gameState.highScore) {
       gameState.highScore = gameState.score;
+      gameState.newRecordReached = true;
     }
     saveGameProgress(gameState);
   }
