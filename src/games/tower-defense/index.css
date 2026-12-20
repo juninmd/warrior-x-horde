@@ -1,0 +1,49 @@
+@import "tailwindcss";
+
+@theme {
+    --animate-shimmer: shimmer 1.5s infinite;
+
+    @keyframes shimmer {
+        0% { transform: translateX(-100%); }
+        100% { transform: translateX(100%); }
+    }
+}
+
+body {
+    background-color: #0f172a;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow: hidden; /* Prevent scrollbars */
+    touch-action: manipulation;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+    width: 8px;
+}
+::-webkit-scrollbar-track {
+    background: #1e293b;
+}
+::-webkit-scrollbar-thumb {
+    background: #475569;
+    border-radius: 4px;
+}
+::-webkit-scrollbar-thumb:hover {
+    background: #64748b;
+}
+
+.wave-banner { animation: banner 2.2s ease-out forwards; }
+@keyframes banner {
+    0% { opacity: 0; transform: translateX(-80px); }
+    15% { opacity: 1; transform: translateX(0); }
+    80% { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(80px); }
+}
+
+.danger-vignette {
+    background: radial-gradient(ellipse at center, transparent 55%, rgba(239, 68, 68, 0.35) 100%);
+    animation: danger 1.2s ease-in-out infinite;
+}
+@keyframes danger {
+    0%, 100% { opacity: 0.35; }
+    50% { opacity: 1; }
+}

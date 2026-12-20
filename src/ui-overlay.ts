@@ -6,6 +6,7 @@ import { rankFor } from './hud';
 import { VICTORY_TEXT, getDefeatLine } from './story';
 import { SHOP_ITEMS, getPrice, cooldownLeft, blockedReason } from './shop-catalog';
 import type { ShopItem, ShopType } from './shop-catalog';
+import { gameLifecycle } from './game-lifecycle';
 
 // Container elements (Declared at top to avoid TDZ)
 let shopContainer: HTMLElement | null = null;
@@ -208,8 +209,8 @@ const shopButtons: ShopButtonRef[] = [];
 function setHelpOpen(panel: HTMLElement, toggle: HTMLButtonElement, open: boolean): void {
   panel.hidden = !open;
   toggle.setAttribute('aria-expanded', String(open));
-  if (helpTimer) { clearTimeout(helpTimer); helpTimer = null; }
-  if (open) helpTimer = setTimeout(() => setHelpOpen(panel, toggle, false), 10000);
+  if (helpTimer) { gameLifecycle.clearTimeout(helpTimer); helpTimer = null; }
+  if (open) helpTimer = gameLifecycle.setTimeout(() => setHelpOpen(panel, toggle, false), 10000);
 }
 
 /* v8 ignore stop */
@@ -366,7 +367,7 @@ export function setupSuperCannonUI(onActivate: SuperCannonAction): void {
         vibrate(25);
         onActivate();
         btn.style.transform = 'scale(0.95)';
-        setTimeout(() => btn.style.transform = 'scale(1)', 100); /* v8 ignore next */
+        gameLifecycle.setTimeout(() => btn.style.transform = 'scale(1)', 100); /* v8 ignore next */
     };
 
     btn.addEventListener('click', trigger);
@@ -624,7 +625,7 @@ export function showGameOverScreen(gameState: GameState): void {
         restarting = true;
         vibrate(20);
         gameOverContainer!.style.opacity = '0';
-        setTimeout(() => {
+        gameLifecycle.setTimeout(() => {
             gameOverContainer!.style.display = 'none';
             onRestart();
         }, 300);
@@ -665,10 +666,10 @@ export function showGameOverScreen(gameState: GameState): void {
             const value = Math.floor(ease * (end - start) + start);
             scoreDisplay.textContent = value.toLocaleString('pt-BR');
             if (progress < 1) {
-                window.requestAnimationFrame(step);
+                gameLifecycle.requestAnimationFrame(step);
             }
         };
-        window.requestAnimationFrame(step);
+        gameLifecycle.requestAnimationFrame(step);
     }
 }
 
@@ -692,7 +693,7 @@ export function startCountdown(onComplete: () => void): void {
             ], { duration: 400, fill: 'forwards' });
 
             vibrate(10);
-            setTimeout(() => {
+            gameLifecycle.setTimeout(() => {
                 count--;
                 tick();
             }, 800);
@@ -706,7 +707,7 @@ export function startCountdown(onComplete: () => void): void {
 
             vibrate(50);
 
-            setTimeout(() => {
+            gameLifecycle.setTimeout(() => {
                 el.remove();
                 onComplete();
             }, 500);
@@ -758,6 +759,24 @@ export function createPauseModal(
     modal.appendChild(quitBtn);
 
     document.body.appendChild(modal);
+}
+
+export function teardownOverlayUI(): void {
+    if (helpTimer) { gameLifecycle.clearTimeout(helpTimer); helpTimer = null; }
+    shopHelpBtn?.remove();
+    shopHelpPanel?.remove();
+    shopHelpBtn = null;
+    shopHelpPanel = null;
+    shopContainer?.remove();
+    superCannonContainer?.remove();
+    gameOverContainer?.remove();
+    shopContainer = null;
+    superCannonContainer = null;
+    gameOverContainer = null;
+    document.getElementById('pauseModal')?.remove();
+    document.querySelectorAll('.countdown-overlay').forEach(el => el.remove());
+    Object.keys(buttons).forEach(key => delete buttons[key]);
+    shopButtons.length = 0;
 }
 
 export const _testing = {

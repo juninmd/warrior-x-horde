@@ -1,0 +1,133 @@
+/* Glitch Mode (Kernel Panic) */
+body.glitch-mode {
+    filter: invert(1) hue-rotate(180deg) contrast(1.2);
+    transition: filter 0.5s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+}
+
+body.glitch-mode canvas {
+    animation: canvas-shake 0.1s infinite;
+}
+
+@keyframes canvas-shake {
+    0% { transform: translate(1px, 1px) rotate(0deg); }
+    10% { transform: translate(-1px, -2px) rotate(-1deg); }
+    20% { transform: translate(-3px, 0px) rotate(1deg); }
+    30% { transform: translate(3px, 2px) rotate(0deg); }
+    40% { transform: translate(1px, -1px) rotate(1deg); }
+    50% { transform: translate(-1px, 2px) rotate(-1deg); }
+    60% { transform: translate(-3px, 1px) rotate(0deg); }
+    70% { transform: translate(3px, 1px) rotate(-1deg); }
+    80% { transform: translate(-1px, -1px) rotate(1deg); }
+    90% { transform: translate(1px, 2px) rotate(0deg); }
+    100% { transform: translate(1px, -2px) rotate(-1deg); }
+}
+
+/* Corruption Alert */
+.corruption-alert {
+    position: fixed;
+    top: 20%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-family: 'Courier New', monospace;
+    font-size: 3rem;
+    color: #FF0000;
+    text-shadow: 0 0 10px #FF0000, 0 0 20px #FF0000;
+    z-index: 9999;
+    pointer-events: none;
+    animation: corruption-flash 0.5s infinite alternate;
+    text-align: center;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.8);
+    padding: 20px 0;
+    border-top: 2px solid #FF0000;
+    border-bottom: 2px solid #FF0000;
+}
+
+@keyframes corruption-flash {
+    0% { opacity: 0.8; text-shadow: 0 0 10px #FF0000; transform: translate(-50%, -50%) scale(1); }
+    100% { opacity: 1.0; text-shadow: 0 0 30px #FF0000, 0 0 60px #FF0000; transform: translate(-50%, -50%) scale(1.1); }
+}
+
+/* Advanced Glitch Text Effect */
+.glitch-text {
+    position: relative;
+    color: white;
+    font-size: clamp(2rem, 5vw, 4rem);
+    font-family: 'Orbitron', sans-serif;
+    text-shadow: 0 0 10px var(--neon-blue), 0 0 20px var(--neon-blue);
+    text-align: center;
+    margin-bottom: 0.5rem;
+}
+
+.glitch-text::before,
+.glitch-text::after {
+    content: attr(data-text);
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0.8;
+}
+
+.glitch-text::before {
+    left: 2px;
+    text-shadow: -2px 0 red;
+    clip: rect(44px, 450px, 56px, 0);
+    animation: glitch-anim-1 5s infinite linear alternate-reverse;
+}
+
+.glitch-text::after {
+    left: -2px;
+    text-shadow: -2px 0 blue;
+    clip: rect(44px, 450px, 56px, 0);
+    animation: glitch-anim-2 5s infinite linear alternate-reverse;
+}
+
+@keyframes glitch-anim-1 {
+    0% { clip: rect(95px, 9999px, 86px, 0); }
+    5% { clip: rect(6px, 9999px, 85px, 0); }
+    10% { clip: rect(96px, 9999px, 66px, 0); }
+    15% { clip: rect(32px, 9999px, 90px, 0); }
+    20% { clip: rect(69px, 9999px, 31px, 0); }
+    25% { clip: rect(38px, 9999px, 62px, 0); }
+    30% { clip: rect(78px, 9999px, 81px, 0); }
+    35% { clip: rect(66px, 9999px, 5px, 0); }
+    40% { clip: rect(31px, 9999px, 12px, 0); }
+    45% { clip: rect(31px, 9999px, 92px, 0); }
+    50% { clip: rect(21px, 9999px, 81px, 0); }
+    55% { clip: rect(74px, 9999px, 92px, 0); }
+    60% { clip: rect(24px, 9999px, 5px, 0); }
+    65% { clip: rect(30px, 9999px, 85px, 0); }
+    70% { clip: rect(51px, 9999px, 21px, 0); }
+    75% { clip: rect(4px, 9999px, 47px, 0); }
+    80% { clip: rect(33px, 9999px, 16px, 0); }
+    85% { clip: rect(10px, 9999px, 52px, 0); }
+    90% { clip: rect(3px, 9999px, 35px, 0); }
+    95% { clip: rect(81px, 9999px, 3px, 0); }
+    100% { clip: rect(91px, 9999px, 73px, 0); }
+}
+
+@keyframes glitch-anim-2 {
+    0% { clip: rect(27px, 9999px, 10px, 0); }
+    5% { clip: rect(76px, 9999px, 88px, 0); }
+    10% { clip: rect(70px, 9999px, 17px, 0); }
+    15% { clip: rect(37px, 9999px, 1px, 0); }
+    20% { clip: rect(22px, 9999px, 75px, 0); }
+    25% { clip: rect(83px, 9999px, 79px, 0); }
+    30% { clip: rect(2px, 9999px, 51px, 0); }
+    35% { clip: rect(56px, 9999px, 26px, 0); }
+    40% { clip: rect(4px, 9999px, 87px, 0); }
+    45% { clip: rect(21px, 9999px, 71px, 0); }
+    50% { clip: rect(61px, 9999px, 4px, 0); }
+    55% { clip: rect(25px, 9999px, 5px, 0); }
+    60% { clip: rect(88px, 9999px, 80px, 0); }
+    65% { clip: rect(42px, 9999px, 63px, 0); }
+    70% { clip: rect(55px, 9999px, 2px, 0); }
+    75% { clip: rect(9px, 9999px, 48px, 0); }
+    80% { clip: rect(38px, 9999px, 82px, 0); }
+    85% { clip: rect(69px, 9999px, 76px, 0); }
+    90% { clip: rect(56px, 9999px, 3px, 0); }
+    95% { clip: rect(36px, 9999px, 46px, 0); }
+    100% { clip: rect(55px, 9999px, 92px, 0); }
+}

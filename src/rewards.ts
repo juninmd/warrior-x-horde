@@ -5,6 +5,7 @@ import { addExplosion, addFloatingText, addParticle } from './renderer';
 import { triggerHitStop, triggerScreenShake } from './game';
 import { triggerHaptic } from './input';
 import { getMods } from './perks';
+import { gameLifecycle } from './game-lifecycle';
 
 export function comboMultiplier(gs: GameState): number {
   // 5% per combo step, capped at 3x so long streaks cannot inflate score/coins without bound
@@ -97,7 +98,7 @@ export function defeatBoss(boss: Boss, gs: GameState, level: number): boolean {
   /* v8 ignore start */
   const bursts = mother ? 15 : 5;
   for (let k = 0; k < bursts; k++) {
-    setTimeout(() => {
+    gameLifecycle.setTimeout(() => {
       addExplosion(cx + (Math.random() - 0.5) * (mother ? 150 : boss.width), cy + (Math.random() - 0.5) * (mother ? 80 : boss.height), k % 2 === 0 ? (mother ? '#00FF88' : '#FF6B6B') : '#FFD700');
       addParticle(cx, cy, 'star', mother ? '#00FFAA' : '#FF6B6B', 10);
     }, k * (mother ? 150 : 100));

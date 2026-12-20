@@ -9,7 +9,7 @@ function watchErrors(page: Page): string[] {
   return errors;
 }
 async function start(page: Page) {
-  await page.goto('/');
+  await page.goto('/#warrior-x-horde');
   await page.locator('#startBtnOverlay').click();
   await page.waitForFunction(() => (window as any).__wxh?.isStarted(), null, { timeout: 15000 });
 }
@@ -20,7 +20,7 @@ test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true
 
 test.describe('Revamp', () => {
   test('intro cinematic can be replayed from the start screen and skipped', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#warrior-x-horde');
     await page.locator('#storyBtn').click();
     const intro = page.locator('#introCinematic');
     await expect(intro).toBeVisible();

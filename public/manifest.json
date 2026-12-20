@@ -1,6 +1,6 @@
 {
-  "name": "Crowd Runner",
-  "short_name": "CrowdRunner",
+  "name": "Arcade Unificado · Warrior x Horde, Neon Defense & Agar",
+  "short_name": "Arcade",
   "start_url": "./index.html",
   "display": "standalone",
   "background_color": "#080b16",
@@ -17,5 +17,6 @@
       "sizes": "512x512",
       "type": "image/png"
     }
-  ]
+  ],
+  "description": "Arcade unificado com Warrior x Horde, Tower Defense (Neon Defense) e Agar (Kernel.io)."
 }

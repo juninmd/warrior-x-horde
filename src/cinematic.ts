@@ -1,4 +1,5 @@
 // cinematic.ts - Intro story sequence (typewriter scenes). Auto-plays once, replayable from the start screen.
+import { gameLifecycle } from './game-lifecycle';
 
 export interface Scene {
   kicker: string;
@@ -31,7 +32,7 @@ export function shouldAutoPlayIntro(): boolean {
   return !hasSeenIntro() && import.meta.env.MODE !== 'test' && !(navigator as Navigator & { webdriver?: boolean }).webdriver;
 }
 
-let active: { stop: () => void } | null = null;
+let active: { stop: () => void; cancel: () => void } | null = null;
 export function isIntroPlaying(): boolean { return active !== null; }
 
 const CHAR_MS = 24;
@@ -65,7 +66,7 @@ export function playIntro(onDone: () => void): void {
   let finished = false;
 
   const finishTyping = () => {
-    if (typing) { clearInterval(typing); typing = null; }
+    if (typing) { gameLifecycle.clearInterval(typing); typing = null; }
     text.textContent = full;
   };
 
@@ -81,8 +82,8 @@ export function playIntro(onDone: () => void): void {
     next.textContent = i === INTRO_SCENES.length - 1 ? 'Começar ⚔️' : 'Continuar ▶';
     Array.from(dots.children).forEach((d, k) => d.classList.toggle('on', k <= i));
     let n = 0;
-    if (typing) clearInterval(typing);
-    typing = setInterval(() => {
+    if (typing) gameLifecycle.clearInterval(typing);
+    typing = gameLifecycle.setInterval(() => {
       n++;
       text.textContent = full.slice(0, n);
       if (n >= full.length) finishTyping();
@@ -100,6 +101,15 @@ export function playIntro(onDone: () => void): void {
     onDone();
   };
 
+  const cancel = () => {
+    if (finished) return;
+    finished = true;
+    finishTyping();
+    document.removeEventListener('keydown', onKey);
+    root.remove();
+    active = null;
+  };
+
   const advance = () => {
     if (typing) { finishTyping(); return; } // first tap completes the line
     if (idx >= INTRO_SCENES.length - 1) { finish(); return; }
@@ -114,8 +124,13 @@ export function playIntro(onDone: () => void): void {
   root.addEventListener('click', (e) => { e.stopPropagation(); advance(); });
   next.addEventListener('click', (e) => { e.stopPropagation(); advance(); });
   skip.addEventListener('click', (e) => { e.stopPropagation(); finish(); });
-  document.addEventListener('keydown', onKey);
+  gameLifecycle.addEventListener(document, 'keydown', onKey);
 
-  active = { stop: finish };
+  active = { stop: finish, cancel };
   show(0);
+}
+
+export function cancelIntro(): void {
+  active?.cancel();
+  active = null;
 }

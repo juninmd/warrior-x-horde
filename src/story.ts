@@ -1,6 +1,7 @@
 // story.ts - Campaign narrative: one chapter per level, boss introductions, epilogues.
 import { getBossLore } from './boss-lore';
 import type { BossLore } from './boss-lore';
+import { gameLifecycle } from './game-lifecycle';
 
 export interface Chapter {
   level: number;
@@ -87,14 +88,14 @@ function showBanner(kicker: string, title: string, text: string, variant: 'chapt
   el.classList.remove('show');
   void el.offsetWidth;
   el.classList.add('show');
-  if (bannerTimer) clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(() => hideStoryBanner(), ms);
+  if (bannerTimer) gameLifecycle.clearTimeout(bannerTimer);
+  bannerTimer = gameLifecycle.setTimeout(() => hideStoryBanner(), ms);
 }
 
 export function hideStoryBanner(): void {
   const el = document.getElementById('storyBanner');
   if (el) { el.hidden = true; el.classList.remove('show'); }
-  if (bannerTimer) { clearTimeout(bannerTimer); bannerTimer = null; }
+  if (bannerTimer) { gameLifecycle.clearTimeout(bannerTimer); bannerTimer = null; }
 }
 
 export function showChapterBanner(level: number): void {

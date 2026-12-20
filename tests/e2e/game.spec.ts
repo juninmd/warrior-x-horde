@@ -17,7 +17,7 @@ test.describe('Crowd Runner Game Tests', () => {
     page.on('pageerror', err => consoleErrors.push(err.message));
 
     // Navigate to the game URL
-    await page.goto('/');
+    await page.goto('/#warrior-x-horde');
 
     // Check if canvas is rendered
     const canvas = page.locator('#gameCanvas');
@@ -53,7 +53,7 @@ test.describe('Crowd Runner Game Tests', () => {
   });
 
   test('should sustain a playable frame rate during gameplay', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#warrior-x-horde');
     await expect(page.locator('#gameCanvas')).toBeVisible();
     await page.waitForTimeout(500);
 
@@ -89,7 +89,7 @@ test.describe('Crowd Runner Game Tests', () => {
   });
 
   test('should open the pause screen and capture it', async ({ page }) => {
-    await page.goto('/');
+    await page.goto('/#warrior-x-horde');
     await expect(page.locator('#gameCanvas')).toBeVisible();
     await page.waitForTimeout(500);
 

@@ -26,10 +26,13 @@ import { initPixiLayer, PixiLayer } from './pixi-layer';
 import { setupSettingsUI, toggleSettingsMenu } from './ui-settings';
 import { renderSkinSelector } from './ui-skins';
 import { MOBILE_RESOLUTION_SCALE } from './constants';
+import { gameLifecycle } from './game-lifecycle';
 
 // Canvas setup
-export const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
-const ctx = canvas.getContext('2d', { alpha: false })!;
+export let canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
+let ctx = canvas?.getContext('2d', { alpha: false }) as CanvasRenderingContext2D;
+let lifecycleGeneration = 0;
+let pixiResizeObserver: ResizeObserver | null = null;
 
 // Camadas empilhadas: gameCanvas (mundo 2D) < pixiCanvas (WebGL: unidades) < hudCanvas (HUD/efeitos)
 let pixiLayer: PixiLayer | null = null;
@@ -125,10 +128,14 @@ function syncLayers(): void {
 }
 
 async function setupPixi(): Promise<void> {
+  const generation = lifecycleGeneration;
   const wrapper = canvas.parentElement;
   if (!wrapper) return;
   const layer = await initPixiLayer(wrapper);
-  if (!layer) return; // sem WebGL: segue em Canvas2D puro
+  if (!layer || generation !== lifecycleGeneration) {
+    layer?.destroy();
+    return; // sem WebGL (ou jogo já desmontado): segue em Canvas2D puro
+  }
   pixiLayer = layer;
   hudCanvas = document.createElement('canvas');
   hudCanvas.id = 'hudCanvas';
@@ -140,7 +147,10 @@ async function setupPixi(): Promise<void> {
   syncLayers();
   setWorldLayer(layer, hudCtx);
   // O layout pode mudar depois do resize (max-width, fontes, safe-area): mantém camadas alinhadas
-  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => syncLayers()).observe(canvas);
+  if (typeof ResizeObserver !== 'undefined') {
+    pixiResizeObserver = new ResizeObserver(() => syncLayers());
+    pixiResizeObserver.observe(canvas);
+  }
   document.documentElement.dataset.renderer = 'pixi';
 }
 /* v8 ignore stop */
@@ -170,7 +180,7 @@ export const _testing = {
 };
 
 // Obter referência ao overlay de início
-const startScreen = document.getElementById('startScreen');
+let startScreen: HTMLElement | null = null;
 // startBtnOverlay is accessed dynamically or unused variable here removed
 
 // --- Wake Lock API (Mobile Screen Keep-Alive) ---
@@ -238,8 +248,6 @@ const handleBuy: BuyAction = (type) => {
     saveGameProgress();
 };
 
-setupShopUI(handleBuy);
-
 // --- Super Cannon Logic ---
 const handleSuperCannon = () => {
     console.log('Super Cannon button pressed!', {
@@ -253,9 +261,6 @@ const handleSuperCannon = () => {
         activateSuperCannon(gameState);
       }
 };
-
-setupSuperCannonUI(handleSuperCannon);
-
 
 // Game loop
 let wasInBossFight = false;
@@ -490,7 +495,7 @@ export function fixedUpdate(dt: number): void {
 function gameLoop(currentTime: number = 0): void {
   /* v8 ignore start */
   if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
-    requestAnimationFrame(gameLoop);
+    gameLifecycle.requestAnimationFrame(gameLoop);
     return;
   }
   if (!gameState.isStarted) return;
@@ -501,7 +506,7 @@ function gameLoop(currentTime: number = 0): void {
   if (quality.powerSavingMode) {
       // If time since last frame is less than 33ms (approx 30fps), skip
       if (currentTime - lastTime < 32) {
-          requestAnimationFrame(gameLoop);
+          gameLifecycle.requestAnimationFrame(gameLoop);
           return;
       }
   }
@@ -517,7 +522,7 @@ function gameLoop(currentTime: number = 0): void {
     gameState.hitStop--;
     render(ctx, entities, gameState);
     lastTime = currentTime; // Consome o tempo sem avançar a física
-    requestAnimationFrame(gameLoop);
+    gameLifecycle.requestAnimationFrame(gameLoop);
     return;
   }
 
@@ -549,7 +554,7 @@ function gameLoop(currentTime: number = 0): void {
 
   // Continuar loop
   if (!gameState.isGameOver) {
-    requestAnimationFrame(gameLoop);
+    gameLifecycle.requestAnimationFrame(gameLoop);
   } else {
     // Esconder botão do Super Cannon no game over
     // superCannonButton.style.display = 'none'; // Handled in UI update now
@@ -630,7 +635,7 @@ function offerPerks(clearedLevel: number): void {
     gameState.isPaused = false;
     lastTime = 0;
     showChapterBanner(gameState.currentLevel);
-    requestAnimationFrame(gameLoop);
+    gameLifecycle.requestAnimationFrame(gameLoop);
   });
 }
 
@@ -711,14 +716,14 @@ export function startGame(): void {
 
     // Iniciar música
     playSound(audioManager.gameStart);
-    setTimeout(() => playMusic(false), 500); // Iniciar música após som de início
+    gameLifecycle.setTimeout(() => playMusic(false), 500); // Iniciar música após som de início
 
     // Tutorial Hint
     /* v8 ignore next */
     addFloatingText("HOLD & DRAG", BASE_WIDTH / 2, BASE_HEIGHT / 2 + 100, "#FFFFFF", 1.5);
     showChapterBanner(gameState.currentLevel);
 
-    requestAnimationFrame(gameLoop);
+    gameLifecycle.requestAnimationFrame(gameLoop);
   });
 }
 
@@ -742,7 +747,7 @@ const onRestartGame = () => {
       advanceToNextLevel();
       gameState.isGameOver = false;
       gameState.isStarted = true;
-      requestAnimationFrame(gameLoop);
+      gameLifecycle.requestAnimationFrame(gameLoop);
     } else {
       // Reiniciar jogo
       startGame();
@@ -756,159 +761,7 @@ const onShareGame = (platform: 'x' | 'whatsapp') => {
 };
 /* v8 ignore stop */
 
-// Setup Game Over UI
-setupGameOverUI(onRestartGame, onShareGame);
-
-// Restart no clique após game over (apenas para Pause e Interação In-Game)
-canvas.addEventListener('click', () => {
-  // Se pausado, verificar clique no botão Resume
-  /* v8 ignore start */
-  if (gameState.isPaused) {
-    // Área central para despausar
-    togglePause();
-    return;
-  }
-  /* v8 ignore stop */
-});
-
-canvas.addEventListener('touchstart', (e) => {
-  /* v8 ignore start */
-  if (gameState.isPaused) {
-    e.preventDefault(); // Evitar scroll/zoom
-    togglePause();
-    return;
-  }
-  /* v8 ignore stop */
-}, { passive: false });
-
-// Event listeners
-/** Starts a run; the very first visit watches the story intro first. */
-export function beginRun(): void {
-  if (isIntroPlaying()) return;
-  if (shouldAutoPlayIntro()) {
-    playIntro(() => startGame());
-    return;
-  }
-  startGame();
-}
-
-if (startScreen) {
-  startScreen.addEventListener('click', beginRun);
-}
-
-const storyBtn = document.getElementById('storyBtn');
-if (storyBtn) {
-  storyBtn.addEventListener('click', (e) => {
-    e.stopPropagation(); // do not start the run
-    playIntro(() => { /* back to the start screen */ });
-  });
-}
-// UI Event Listeners (Security Fix: Removed inline handlers)
-const pauseBtnTop = document.getElementById('pauseBtnTop');
-if (pauseBtnTop) pauseBtnTop.addEventListener('click', () => togglePause());
-
-const settingsBtn = document.getElementById('settingsBtn');
-if (settingsBtn) settingsBtn.addEventListener('click', () => toggleSettingsMenu());
-
-const storyCloseBtn = document.querySelector('.story-close-btn');
-if (storyCloseBtn) storyCloseBtn.addEventListener('click', () => {
-     const modal = document.getElementById('storyModal');
-     if (modal) modal.classList.remove('active');
-});
-
-
-// Resize handler
-window.addEventListener('resize', resizeCanvas);
-window.addEventListener('orientationchange', () => {
-  setTimeout(resizeCanvas, 100); // Delay para orientação estabilizar
-});
-
-// Setup inicial
-/* v8 ignore next */
-console.log(`Crowd Runner v1.1.0 - Build: ${new Date().toISOString()}`);
-resizeCanvas(); // Configurar tamanho inicial
-void setupPixi();
-
-// Hook de observabilidade para testes e2e (somente em dev)
-/* v8 ignore start */
-if (import.meta.env.DEV) {
-  (window as unknown as { __wxh: unknown }).__wxh = {
-    armyX: () => entities?.playerArmy.centerX,
-    armyAlive: () => entities?.playerArmy.aliveCount,
-    mouseX: () => getMouseX(),
-    pixiSprites: () => pixiLayer?.visibleSprites() ?? -1,
-    score: () => gameState.score,
-    isGameOver: () => gameState.isGameOver,
-    isStarted: () => gameState.isStarted,
-    perks: () => getTakenPerks().map(p => [p.perk.id, p.count]),
-    perkOpen: () => isPerkChoiceOpen(),
-    givePerk: (id: string) => pickPerk(id, entities),
-    setCombo: (n: number) => { gameState.combo = n; gameState.comboTimer = 5000; },
-    addScore: (n: number) => { gameState.score += n; },
-    distance: () => gameState.distanceTraveled,
-    enemyKinds: () => {
-      const out = { runner: 0, tank: 0, spitter: 0 };
-      for (const h of entities?.enemyHordes ?? []) for (const u of h.soldiers) if (u.isAlive && u.kind) out[u.kind]++;
-      return out;
-    },
-    isPaused: () => gameState.isPaused,
-    setCoins: (n: number) => { gameState.coins = n; },
-    goToLevel: (n: number) => debugSetLevel(n),
-    boss: () => entities?.boss ? { type: entities.boss.type, hp: entities.boss.hp, maxHp: entities.boss.maxHp, y: entities.boss.y, phase: entities.boss.phase ?? 0, telegraph: entities.boss.telegraph ?? 0 } : null,
-    setBossHpRatio: (r: number) => { if (entities?.boss) entities.boss.hp = Math.max(1, entities.boss.maxHp * r); },
-    killBoss: () => { if (entities?.boss) entities.boss.hp = 1; },
-    enemyBullets: () => entities?.bullets.filter(b => b.isEnemy).length ?? 0,
-    coins: () => gameState.coins,
-    // Jumps straight to the boss fight, clearing random hordes so the check is deterministic
-    forceBoss: () => {
-      if (entities) { entities.enemyHordes = []; entities.miniBosses = []; }
-      gameState.distanceTraveled = gameState.levelDistance * 0.9;
-    },
-    level: () => gameState.currentLevel,
-    victory: () => gameState.isVictory,
-  };
-}
-/* v8 ignore stop */
-setupInput(canvas, (screenX, screenY) => {
-    // Touch ripple effect
-    const pos = screenToCanvas(screenX, screenY);
-    addParticle(pos.x, pos.y, 'shockwave', COLORS.PLAYER.NORMAL, 1);
-    addParticle(pos.x, pos.y, 'spark', '#FFFFFF', 3);
-});
-initializeMousePosition(BASE_WIDTH);
-initAudio(); // Inicializar sistema de áudio
-setupSettingsUI(debugSetLevel); // Inicializar Settings UI
-
-// Ordem na tela inicial: skins primeiro, leaderboard depois, CTA por último
-renderSkinSelector(() => {
-  entities = createInitialEntities(BASE_WIDTH, BASE_HEIGHT);
-  render(ctx, entities, gameState);
-});
-updateStartScreenLeaderboard(); // Show leaderboard on start
-
-// Auto-pause quando a aba for trocada ou minimizada (Mobile friendly)
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden && gameState.isStarted && !gameState.isGameOver && !gameState.isPaused) {
-    togglePause();
-  }
-  // Re-acquire lock if returning
-  /* v8 ignore next 3 */
-  if (!document.hidden && gameState.isStarted && !gameState.isPaused) {
-    requestWakeLock();
-  }
-});
-
-// Atualizar botão de mute inicial
-const muteBtn = document.getElementById('muteBtn');
-/* v8 ignore start */
-if (muteBtn) {
-  muteBtn.textContent = isMusicMuted() ? '🔇' : '🔊';
-}
-/* v8 ignore stop */
-
-// Desenhar tela inicial
-entities = createInitialEntities(BASE_WIDTH, BASE_HEIGHT);
-render(ctx, entities, gameState);
+// Setup Game Over UI happens on mount (see initWarriorGame).
 
 // DEBUG: Função para ir para um level específico (exposta globalmente)
 export function debugSetLevel(targetLevel: number): void {
@@ -998,7 +851,7 @@ export function togglePause(): void {
     if (modal) {
         modal.classList.remove('active');
         // isPaused stays true during the resume countdown, so key off the 'active' class instead
-        setTimeout(() => { if (!modal.classList.contains('active')) modal.style.display = 'none'; }, 200);
+        gameLifecycle.setTimeout(() => { if (!modal.classList.contains('active')) modal.style.display = 'none'; }, 200);
     }
 
     startCountdown(() => {
@@ -1008,7 +861,7 @@ export function togglePause(): void {
       const pauseBtn = document.getElementById('pauseBtnTop');
       if (pauseBtn) pauseBtn.textContent = '⏸️';
       console.log('⏸️ Jogo retomado');
-      requestAnimationFrame(gameLoop);
+      gameLifecycle.requestAnimationFrame(gameLoop);
     });
   } else {
     // Pause immediately
@@ -1052,54 +905,275 @@ export function triggerSuperCannon(): void {
   /* v8 ignore stop */
 }
 
-// Expor funções globalmente para o HTML acessar
-(window as unknown as {
-  debugSetLevel: typeof debugSetLevel;
-  togglePause: typeof togglePause;
-  triggerSuperCannon: typeof triggerSuperCannon;
-  triggerScreenShake: typeof triggerScreenShake;
-  toggleSettingsMenu: typeof toggleSettingsMenu;
-}).debugSetLevel = debugSetLevel;
-
-(window as unknown as { togglePause: typeof togglePause }).togglePause = togglePause;
-(window as unknown as { triggerSuperCannon: typeof triggerSuperCannon }).triggerSuperCannon = triggerSuperCannon;
-(window as unknown as { triggerScreenShake: typeof triggerScreenShake }).triggerScreenShake = triggerScreenShake;
-(window as unknown as { toggleSettingsMenu: typeof toggleSettingsMenu }).toggleSettingsMenu = toggleSettingsMenu;
-
-// Adicionar atalho de teclado para pause (P ou Escape)
-document.addEventListener('keydown', (e) => {
-  /* v8 ignore start */
-  if (e.key === 'p' || e.key === 'P' || e.key === 'Escape') {
-    togglePause();
+// Event listeners
+/** Starts a run; the very first visit watches the story intro first. */
+export function beginRun(): void {
+  if (isIntroPlaying()) return;
+  if (shouldAutoPlayIntro()) {
+    playIntro(() => startGame());
+    return;
   }
-  if (e.key === ' ') {
-    triggerSuperCannon();
-  }
-  /* v8 ignore stop */
-});
+  startGame();
+}
 
-// Capture PWA Install Prompt
-window.addEventListener('beforeinstallprompt', (e) => {
-  /* v8 ignore start */
-  const event = e as BeforeInstallPromptEvent;
-  // Prevent the mini-infobar from appearing on mobile
-  event.preventDefault();
-  // Stash the event so it can be triggered later.
-  gameState.deferredInstallPrompt = event;
-  console.log('📱 PWA Install Prompt captured');
+export function initWarriorGame(): void {
+  lifecycleGeneration++;
+  gameLifecycle.reset();
+  canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
+  ctx = canvas.getContext('2d', { alpha: false })!;
+  startScreen = document.getElementById('startScreen');
+  pixiLayer = null;
+  hudCanvas = null;
+  hudCtx = null;
+  layerDpr = 1;
+  scale = 1;
+  accumulator = 0;
+  wasInBossFight = false;
+  radioShownLevel = 0;
+  lastTime = 0;
+  pauseStartTime = 0;
+  resuming = false;
+  startToken = 0;
+  wakeLock = null;
 
-  // If on Start Screen, show button immediately
-  if (!gameState.isStarted) {
-      setupStartScreenInstallBtn(event);
-  }
-  /* v8 ignore stop */
-});
+  resetGameState();
+  resetSpawnerState();
+  resetShop();
+  resetPerks();
+  hideStoryBanner();
+  initAudio();
 
-// Service Worker Registration
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js')
-      .then(() => console.log('SW Registered'))
-      .catch((err) => console.log('SW Failed', err));
+  setupShopUI(handleBuy);
+  setupSuperCannonUI(handleSuperCannon);
+  setupGameOverUI(onRestartGame, onShareGame);
+
+  // Restart no clique após game over (apenas para Pause e Interação In-Game)
+  gameLifecycle.addEventListener(canvas, 'click', () => {
+    // Se pausado, verificar clique no botão Resume
+    /* v8 ignore start */
+    if (gameState.isPaused) {
+      // Área central para despausar
+      togglePause();
+      return;
+    }
+    /* v8 ignore stop */
   });
+
+  gameLifecycle.addEventListener(canvas, 'touchstart', (e) => {
+    /* v8 ignore start */
+    if (gameState.isPaused) {
+      e.preventDefault(); // Evitar scroll/zoom
+      togglePause();
+      return;
+    }
+    /* v8 ignore stop */
+  }, { passive: false });
+
+  if (startScreen) {
+    gameLifecycle.addEventListener(startScreen, 'click', beginRun);
+  }
+
+  const storyBtn = document.getElementById('storyBtn');
+  if (storyBtn) {
+    gameLifecycle.addEventListener(storyBtn, 'click', (e) => {
+      e.stopPropagation(); // do not start the run
+      playIntro(() => { /* back to the start screen */ });
+    });
+  }
+  // UI Event Listeners (Security Fix: Removed inline handlers)
+  const pauseBtnTop = document.getElementById('pauseBtnTop');
+  if (pauseBtnTop) gameLifecycle.addEventListener(pauseBtnTop, 'click', () => togglePause());
+
+  const settingsBtn = document.getElementById('settingsBtn');
+  if (settingsBtn) gameLifecycle.addEventListener(settingsBtn, 'click', () => toggleSettingsMenu());
+
+  const storyCloseBtn = document.querySelector('.story-close-btn');
+  if (storyCloseBtn) gameLifecycle.addEventListener(storyCloseBtn, 'click', () => {
+       const modal = document.getElementById('storyModal');
+       if (modal) modal.classList.remove('active');
+  });
+
+  // Resize handler
+  gameLifecycle.addEventListener(window, 'resize', () => resizeCanvas());
+  gameLifecycle.addEventListener(window, 'orientationchange', () => {
+    gameLifecycle.setTimeout(resizeCanvas, 100); // Delay para orientação estabilizar
+  });
+
+  // Setup inicial
+  /* v8 ignore next */
+  console.log(`Crowd Runner v1.1.0 - Build: ${new Date().toISOString()}`);
+  resizeCanvas(); // Configurar tamanho inicial
+  void setupPixi();
+
+  // Hook de observabilidade para testes e2e (somente em dev)
+  /* v8 ignore start */
+  if (import.meta.env.DEV) {
+    (window as unknown as { __wxh: unknown }).__wxh = {
+      armyX: () => entities?.playerArmy.centerX,
+      armyAlive: () => entities?.playerArmy.aliveCount,
+      mouseX: () => getMouseX(),
+      pixiSprites: () => pixiLayer?.visibleSprites() ?? -1,
+      score: () => gameState.score,
+      isGameOver: () => gameState.isGameOver,
+      isStarted: () => gameState.isStarted,
+      perks: () => getTakenPerks().map(p => [p.perk.id, p.count]),
+      perkOpen: () => isPerkChoiceOpen(),
+      givePerk: (id: string) => pickPerk(id, entities),
+      setCombo: (n: number) => { gameState.combo = n; gameState.comboTimer = 5000; },
+      addScore: (n: number) => { gameState.score += n; },
+      distance: () => gameState.distanceTraveled,
+      enemyKinds: () => {
+        const out = { runner: 0, tank: 0, spitter: 0 };
+        for (const h of entities?.enemyHordes ?? []) for (const u of h.soldiers) if (u.isAlive && u.kind) out[u.kind]++;
+        return out;
+      },
+      isPaused: () => gameState.isPaused,
+      setCoins: (n: number) => { gameState.coins = n; },
+      goToLevel: (n: number) => debugSetLevel(n),
+      boss: () => entities?.boss ? { type: entities.boss.type, hp: entities.boss.hp, maxHp: entities.boss.maxHp, y: entities.boss.y, phase: entities.boss.phase ?? 0, telegraph: entities.boss.telegraph ?? 0 } : null,
+      setBossHpRatio: (r: number) => { if (entities?.boss) entities.boss.hp = Math.max(1, entities.boss.maxHp * r); },
+      killBoss: () => { if (entities?.boss) entities.boss.hp = 1; },
+      enemyBullets: () => entities?.bullets.filter(b => b.isEnemy).length ?? 0,
+      coins: () => gameState.coins,
+      // Jumps straight to the boss fight, clearing random hordes so the check is deterministic
+      forceBoss: () => {
+        if (entities) { entities.enemyHordes = []; entities.miniBosses = []; }
+        gameState.distanceTraveled = gameState.levelDistance * 0.9;
+      },
+      level: () => gameState.currentLevel,
+      victory: () => gameState.isVictory,
+    };
+  }
+  /* v8 ignore stop */
+
+  setupInput(canvas, (screenX, screenY) => {
+      // Touch ripple effect
+      const pos = screenToCanvas(screenX, screenY);
+      addParticle(pos.x, pos.y, 'shockwave', COLORS.PLAYER.NORMAL, 1);
+      addParticle(pos.x, pos.y, 'spark', '#FFFFFF', 3);
+  });
+  initializeMousePosition(BASE_WIDTH);
+  setupSettingsUI(debugSetLevel); // Inicializar Settings UI
+
+  // Ordem na tela inicial: skins primeiro, leaderboard depois, CTA por último
+  renderSkinSelector(() => {
+    entities = createInitialEntities(BASE_WIDTH, BASE_HEIGHT);
+    render(ctx, entities, gameState);
+  });
+  updateStartScreenLeaderboard(); // Show leaderboard on start
+
+  // Auto-pause quando a aba for trocada ou minimizada (Mobile friendly)
+  gameLifecycle.addEventListener(document, 'visibilitychange', () => {
+    if (document.hidden && gameState.isStarted && !gameState.isGameOver && !gameState.isPaused) {
+      togglePause();
+    }
+    // Re-acquire lock if returning
+    /* v8 ignore next 3 */
+    if (!document.hidden && gameState.isStarted && !gameState.isPaused) {
+      requestWakeLock();
+    }
+  });
+
+  // Atualizar botão de mute inicial
+  const muteBtn = document.getElementById('muteBtn');
+  /* v8 ignore start */
+  if (muteBtn) {
+    muteBtn.textContent = isMusicMuted() ? '🔇' : '🔊';
+  }
+  /* v8 ignore stop */
+
+  // Desenhar tela inicial
+  entities = createInitialEntities(BASE_WIDTH, BASE_HEIGHT);
+  render(ctx, entities, gameState);
+
+  // Expor funções globalmente para o HTML acessar
+  (window as unknown as {
+    debugSetLevel: typeof debugSetLevel;
+    togglePause: typeof togglePause;
+    triggerSuperCannon: typeof triggerSuperCannon;
+    triggerScreenShake: typeof triggerScreenShake;
+    toggleSettingsMenu: typeof toggleSettingsMenu;
+  }).debugSetLevel = debugSetLevel;
+
+  (window as unknown as { togglePause: typeof togglePause }).togglePause = togglePause;
+  (window as unknown as { triggerSuperCannon: typeof triggerSuperCannon }).triggerSuperCannon = triggerSuperCannon;
+  (window as unknown as { triggerScreenShake: typeof triggerScreenShake }).triggerScreenShake = triggerScreenShake;
+  (window as unknown as { toggleSettingsMenu: typeof toggleSettingsMenu }).toggleSettingsMenu = toggleSettingsMenu;
+
+  // Adicionar atalho de teclado para pause (P ou Escape)
+  gameLifecycle.addEventListener(document, 'keydown', (e) => {
+    /* v8 ignore start */
+    const key = (e as KeyboardEvent).key;
+    if (key === 'p' || key === 'P' || key === 'Escape') {
+      togglePause();
+    }
+    if (key === ' ') {
+      triggerSuperCannon();
+    }
+    /* v8 ignore stop */
+  });
+
+  // Capture PWA Install Prompt
+  gameLifecycle.addEventListener(window, 'beforeinstallprompt', (e) => {
+    /* v8 ignore start */
+    const event = e as BeforeInstallPromptEvent;
+    // Prevent the mini-infobar from appearing on mobile
+    event.preventDefault();
+    // Stash the event so it can be triggered later.
+    gameState.deferredInstallPrompt = event;
+    console.log('📱 PWA Install Prompt captured');
+
+    // If on Start Screen, show button immediately
+    if (!gameState.isStarted) {
+        setupStartScreenInstallBtn(event);
+    }
+    /* v8 ignore stop */
+  });
+
+  // Service Worker Registration
+  if ('serviceWorker' in navigator) {
+    gameLifecycle.addEventListener(window, 'load', () => {
+      navigator.serviceWorker.register('./sw.js')
+        .then(() => console.log('SW Registered'))
+        .catch((err) => console.log('SW Failed', err));
+    });
+  }
+}
+
+export function teardownWarriorGame(): void {
+  lifecycleGeneration++;
+  gameLifecycle.destroy();
+  releaseWakeLock();
+  hideStoryBanner();
+  setWorldLayer(null, null);
+  if (pixiLayer) {
+    pixiLayer.destroy();
+    pixiLayer = null;
+  }
+  if (pixiResizeObserver) {
+    pixiResizeObserver.disconnect();
+    pixiResizeObserver = null;
+  }
+  document.getElementById('pixiCanvas')?.remove();
+  document.getElementById('hudCanvas')?.remove();
+  delete document.documentElement.dataset.renderer;
+  hudCanvas = null;
+  hudCtx = null;
+  startScreen = null;
+  if (typeof window !== 'undefined') {
+    delete (window as unknown as Record<string, unknown>).__wxh;
+    delete (window as unknown as Record<string, unknown>).debugSetLevel;
+    delete (window as unknown as Record<string, unknown>).togglePause;
+    delete (window as unknown as Record<string, unknown>).triggerSuperCannon;
+    delete (window as unknown as Record<string, unknown>).triggerScreenShake;
+    delete (window as unknown as Record<string, unknown>).toggleSettingsMenu;
+  }
+}
+
+// Standalone entry compatibility for tests and direct imports; the unified
+// arcade shell mounts and tears the game down through the two exports above.
+const hostedByArcade = typeof document !== 'undefined'
+  && document.documentElement?.dataset?.arcadeView === 'game';
+if (!hostedByArcade) {
+  initWarriorGame();
 }
