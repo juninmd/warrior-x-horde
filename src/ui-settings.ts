@@ -151,6 +151,12 @@ export function setupSettingsUI(onLevelChange?: (level: number) => void): void {
     }
 }
 
+export function teardownSettingsUI(): void {
+    settingsModal?.remove();
+    settingsModal = null;
+    onLevelChangeCallback = null;
+}
+
 export function toggleSettingsMenu(): void {
     if (!settingsModal) setupSettingsUI();
 

@@ -3,7 +3,7 @@ import { test, expect, Page } from '@playwright/test';
 const SHOTS = 'test-results/screenshots';
 
 async function play(page: Page) {
-  await page.goto('/');
+  await page.goto('/#warrior-x-horde');
   await page.locator('#startBtnOverlay').click();
   await page.waitForFunction(() => (window as any).__wxh?.isStarted(), null, { timeout: 15000 });
 }
@@ -21,7 +21,7 @@ for (const vp of VIEWPORTS) {
     test.use({ viewport: vp.size, isMobile: vp.mobile, hasTouch: vp.mobile, deviceScaleFactor: 2 });
 
     test('canvas keeps the game aspect ratio and fits the viewport', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#warrior-x-horde');
       const c = (await box(page, '#gameCanvas'))!;
       expect(Math.abs(c.width / c.height - 480 / 800)).toBeLessThan(0.01);
       expect(c.x).toBeGreaterThanOrEqual(0);
@@ -90,7 +90,7 @@ for (const vp of VIEWPORTS) {
     });
 
     test('start screen fits and the CTA is reachable', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#warrior-x-horde');
       await expect(page.locator('#startScreen')).toBeVisible();
       await expect(page.locator('.how-to li')).toHaveCount(4);
       const btn = page.locator('#startBtnOverlay');
@@ -101,7 +101,7 @@ for (const vp of VIEWPORTS) {
     });
 
     test('shop and controls are hidden before the game starts', async ({ page }) => {
-      await page.goto('/');
+      await page.goto('/#warrior-x-horde');
       await expect(page.locator('#shopContainer')).toBeHidden();
       await expect(page.locator('#superCannonBtn')).toBeHidden();
     });

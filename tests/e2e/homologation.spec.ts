@@ -14,7 +14,7 @@ function watchErrors(page: Page): string[] {
 }
 
 async function start(page: Page) {
-  await page.goto('/');
+  await page.goto('/#warrior-x-horde');
   await page.locator('#startBtnOverlay').click();
   await page.waitForFunction(() => (window as any).__wxh?.isStarted(), null, { timeout: 15000 });
 }
@@ -115,7 +115,7 @@ test.describe('Homologation', () => {
 
   test('unlocked skin can be selected and persists into the run', async ({ page }) => {
     await page.addInitScript(() => localStorage.setItem('crowdHighScore', '25000'));
-    await page.goto('/');
+    await page.goto('/#warrior-x-horde');
     const galaxy = page.locator('.skin-card[data-skin-id="galaxy"]');
     await galaxy.scrollIntoViewIfNeeded();
     await expect(galaxy).toBeEnabled();

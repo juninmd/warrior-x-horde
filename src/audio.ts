@@ -15,6 +15,7 @@ let isMuted = false;
 let audioInitialized = false;
 // Map to track last played time for throttling
 const lastPlayedMap = new Map<string, number>();
+const activeClones = new Set<HTMLAudioElement>();
 const THROTTLE_MS = 80; // Minimum time between same sound instances
 
 // Assets live under the Vite base ("/" in dev, "/<repo>/" on GitHub Pages).
@@ -71,7 +72,17 @@ export function initAudio(): void {
   audioInitialized = true;
 }
 
+export function stopAllAudio(): void {
+  stopAllMusic();
+  for (const clone of activeClones) {
+    if (typeof clone.pause === 'function') clone.pause();
+    clone.currentTime = 0;
+  }
+  activeClones.clear();
+}
+
 export function resetAudio(): void {
+  stopAllAudio();
   audioInitialized = false;
   isMuted = false;
   lastPlayedMap.clear();
@@ -94,6 +105,10 @@ export function playSound(sound: HTMLAudioElement): void {
   // Clonar para permitir múltiplas reproduções simultâneas
   const clone = sound.cloneNode(true) as HTMLAudioElement;
   clone.volume = sound.volume;
+  activeClones.add(clone);
+  if (typeof clone.addEventListener === 'function') {
+    clone.addEventListener('ended', () => activeClones.delete(clone), { once: true });
+  }
   clone.play().catch(() => {
     // Ignorar erros de autoplay
   });

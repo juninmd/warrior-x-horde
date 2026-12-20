@@ -3,6 +3,7 @@ import { GameState } from './types';
 import { SettingsManager } from './settings';
 import { virtualJoystick, getCurrentScale } from './input-state';
 import { SENSITIVITY, BASE_WIDTH } from './constants';
+import { gameLifecycle } from './game-lifecycle';
 
 export { setInputScale, virtualJoystick, VirtualJoystick } from './input-state';
 
@@ -78,29 +79,29 @@ export function triggerHaptic(type: HapticPattern): void {
 
 export function setupInput(canvas: HTMLCanvasElement, onTouchEffect?: (x: number, y: number) => void): void {
   // Mouse events (Desktop - Absolute positioning is fine/expected for mouse)
-  canvas.addEventListener('mousedown', (e) => {
+  gameLifecycle.addEventListener(canvas, 'mousedown', (e) => {
     isDragging = true;
     mouseX = screenToCanvasX(e.clientX, canvas.getBoundingClientRect());
   });
 
-  canvas.addEventListener('mousemove', (e) => {
+  gameLifecycle.addEventListener(canvas, 'mousemove', (e) => {
     if (isDragging) {
       mouseX = screenToCanvasX(e.clientX, canvas.getBoundingClientRect());
     }
   });
 
-  canvas.addEventListener('mouseup', () => {
+  gameLifecycle.addEventListener(canvas, 'mouseup', () => {
     isDragging = false;
   });
 
-  canvas.addEventListener('mouseleave', () => {
+  gameLifecycle.addEventListener(canvas, 'mouseleave', () => {
     isDragging = false;
   });
 
   // Touch events (Mobile - Relative positioning for better experience)
   // Robust multi-touch handling: Track specific finger ID
   /* v8 ignore start */
-  canvas.addEventListener('touchstart', (e) => {
+  gameLifecycle.addEventListener(canvas, 'touchstart', (e) => {
     // Não prevenir default aqui para permitir que game.ts trate o game over
     if (gameStateRef && !gameStateRef.isGameOver) {
       // Check if touch is not on UI elements (like Super Cannon button)
@@ -132,7 +133,7 @@ export function setupInput(canvas: HTMLCanvasElement, onTouchEffect?: (x: number
     }
   }, { passive: false });
 
-  canvas.addEventListener('touchmove', (e) => {
+  gameLifecycle.addEventListener(canvas, 'touchmove', (e) => {
     if (gameStateRef && !gameStateRef.isGameOver) {
        e.preventDefault(); // Stop scrolling/zooming
     }
@@ -163,7 +164,7 @@ export function setupInput(canvas: HTMLCanvasElement, onTouchEffect?: (x: number
     }
   }, { passive: false });
 
-  canvas.addEventListener('touchend', (e) => {
+  gameLifecycle.addEventListener(canvas, 'touchend', (e) => {
     if (activeTouchId !== null) {
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === activeTouchId) {
@@ -178,7 +179,7 @@ export function setupInput(canvas: HTMLCanvasElement, onTouchEffect?: (x: number
   /* v8 ignore stop */
 
   /* v8 ignore start */
-  canvas.addEventListener('touchcancel', (e) => {
+  gameLifecycle.addEventListener(canvas, 'touchcancel', (e) => {
     if (activeTouchId !== null) {
       for (let i = 0; i < e.changedTouches.length; i++) {
         if (e.changedTouches[i].identifier === activeTouchId) {
@@ -193,7 +194,7 @@ export function setupInput(canvas: HTMLCanvasElement, onTouchEffect?: (x: number
   /* v8 ignore stop */
 
   // Keyboard events for desktop
-  document.addEventListener('keydown', (e) => {
+  gameLifecycle.addEventListener(document, 'keydown', (e) => {
     const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
     /* v8 ignore start */
     if (!canvas) return;

@@ -1,5 +1,6 @@
 // collisions.ts - Sistema de colisões
 import { Entities, GameState, Army, EnemyHorde, Gate, MiniBoss, MysteryBox, Soldier, Coin } from './types';
+import { gameLifecycle } from './game-lifecycle';
 import { addSoldiersToArmy, multiplySoldiersInArmy, removeSoldiersFromArmy, addSuperSoldiersToArmy, addSpecialSoldiersToArmy } from './entities';
 import { addFloatingText, addExplosion, addParticle } from './renderer';
 import { playSound, audioManager } from './audio';
@@ -63,7 +64,7 @@ function applyGateEffect(army: Army, gate: Gate, gameState: GameState): void {
         pop.style.borderRadius = "50%";
         pop.style.pointerEvents = "none";
         domWrapper.appendChild(pop);
-        setTimeout(() => pop.remove(), 300);
+        gameLifecycle.setTimeout(() => pop.remove(), 300);
       }
       break;
     }

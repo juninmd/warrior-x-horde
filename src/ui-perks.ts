@@ -1,5 +1,6 @@
 // ui-perks.ts - "Choose 1 of 3" perk cards shown between chapters.
 import { Perk, getTakenPerks } from './perks';
+import { gameLifecycle } from './game-lifecycle';
 
 let open = false;
 let keyHandler: ((e: KeyboardEvent) => void) | null = null;
@@ -93,5 +94,5 @@ export function showPerkChoice(offers: Perk[], chapterCleared: number, onPick: (
     if (n >= 1 && n <= offers.length) choose(offers[n - 1].id);
     /* v8 ignore stop */
   };
-  document.addEventListener('keydown', keyHandler);
+  gameLifecycle.addEventListener(document, 'keydown', keyHandler);
 }

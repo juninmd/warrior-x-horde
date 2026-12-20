@@ -12,7 +12,7 @@ function collectErrors(page: Page): string[] {
 }
 
 async function startGame(page: Page) {
-  await page.goto('/');
+  await page.goto('/#warrior-x-horde');
   await expect(page.locator('#startScreen')).toBeVisible();
   await page.locator('#startBtnOverlay').click();
   // The game runs a short countdown before gameplay begins
