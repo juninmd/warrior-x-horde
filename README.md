@@ -58,6 +58,8 @@ Capturas reais versionadas em `docs/evidence/` (também copiadas para `/workspac
 |---|---|---|
 | ![Warrior](docs/evidence/unify-games-after-warrior.png) | ![Tower Defense](docs/evidence/unify-games-after-tower-defense.png) | ![Agar](docs/evidence/unify-games-after-agar.png) |
 
+![Guardrails do juninmd/base-actions](docs/evidence/base-actions-guardrails.png)
+
 ## Requisitos e instalação
 
 - Node.js 22 (versão usada no CI)
@@ -113,16 +115,32 @@ Os testes unitários cobrem o `GameLifecycle`, cleanup de áudio/settings e o sh
 - **Agar:** `src/games/agar/js/` mantém o motor vanilla ES modules (jogador, bots/estratégias, protocolos, habilidades, sistemas de purga/raid/singularidade, renderer, UI, lore e rede Socket.IO), com `runtime.js` de lifecycle; `css/` é injetado pelo adaptador.
 - **Estado e testes:** `gameState.ts` mantém o estado de Warrior; `window.__wxh` expõe apenas em DEV os ganchos E2E de Warrior, e `window.__arcade` expõe o controle do menu. Testes unitários em `tests/` (Vitest + JSDOM, cobertura 100% dos módulos rastreados) e E2E em `tests/e2e/` (Playwright).
 
-## Gates de CI
+## Gates de CI e guardrails de segurança
+
+Os guardrails de segurança e qualidade são chamados de `juninmd/base-actions` sempre por `@main`:
+
+| Guardrail | Workflow | O que verifica |
+|---|---|---|
+| Validação de PR | `validate.yml` → `reusable-validate.yml@main` | Build, lint, typecheck, testes, auditoria de dependências e segredos versionados; roda em `pull_request` e push na `master`, com `concurrency` cancelando execuções antigas de PR. |
+| Security Scan | `security.yml` → `reusable-security-scan.yml@main` | Segredos no histórico git com Gitleaks + TruffleHog; push na `master`, agendamento semanal pré-existente e dispatch manual. |
+| SAST | `sast.yml` → `reusable-sast.yml@main` | TruffleHog, Trivy, Semgrep e zizmor no filesystem atual; push em `main`/`master` e dispatch manual (Semgrep em modo relatório no primeiro ciclo). |
+| Comments Scan | `comments-scan.yml` → `reusable-comments-scan.yml@main` | Segredos em issues, PRs, reviews e comentários via Gitleaks + TruffleHog; gatilhos de evento (`issue_comment`, `issues`, `pull_request_review`, `pull_request_review_comment`) e `workflow_dispatch`, sem cron semanal. |
+| Release Drafter | `release-drafter.yml` → `reusable-release-drafter.yml@main` | Rascunho de release e autolabeler por Conventional Commits; push na `master` e `pull_request_target`, com configuração em `.github/release-drafter.yml`. |
+
+Higiene aplicada em todos os workflows de `.github/workflows/*.yml`:
+
+- `permissions:` explícito no topo com o menor privilégio necessário (por exemplo, `contents: read`; `packages: write` apenas no build Docker; `pages: write`/`id-token: write` apenas no Pages; escrita apenas no Release Drafter).
+- `timeout-minutes` em todos os jobs com runner; jobs chamadores de reusable workflows não declaram timeout, pois o limite fica no workflow reutilizável.
+- `concurrency` com `cancel-in-progress: true` nos workflows com gatilho `pull_request`.
+- Todas as actions de terceiros fixadas por SHA completo de 40 caracteres com a tag no comentário; actions `juninmd/base-actions/*` permanecem referenciadas por `@main`.
+
+### Workflows operacionais
 
 | Workflow | O que faz |
 |---|---|
 | `ci.yml` (CI) | Em push/PR para `main`/`master`: job `check` (install congelado, lint, typecheck, coverage 100%), job `e2e` em matriz (`homologation` e `rest`, com cache do Chromium/Playwright) e o gate agregado `build-and-test` exigido pela proteção de branch. |
-| `validate.yml` (Validate) | Workflow reutilizável `juninmd/base-actions` (`reusable-validate.yml`), incluindo checagem de segredos versionados. |
-| `security.yml` (Security Scan) | Workflow reutilizável `juninmd/base-actions` (`reusable-security-scan.yml`); push na `master`, semanal e manual. |
-| `sast.yml` (SAST) | Workflow reutilizável `juninmd/base-actions` (`reusable-sast.yml`) com Semgrep/Trivy/TruffleHog/zizmor; push em `master` e manual. |
-| `pages.yml` (Deploy GitHub Pages) | Build com `VITE_BASE=/warrior-x-horde/` e deploy do artefato `dist/` no GitHub Pages a cada push na `master` (ou manual). |
-| `docker.yml` (Build and Push Docker Image) | Build e push da imagem via `reusable-docker-build.yml`; push na `master` e manual. |
+| `pages.yml` (Deploy GitHub Pages) | Build com `VITE_BASE=/warrior-x-horde/` e deploy do artefato `dist/` no GitHub Pages a cada push na `master` (ou manual), com checks/actions fixados por SHA e timeouts explícitos. |
+| `docker.yml` (Build and Push Docker Image) | Build e push da imagem via `reusable-docker-build.yml@main`; push na `master` e manual. |
 
 ## Estrutura
 
@@ -141,7 +159,9 @@ warrior-x-horde/
 ├── docs/screenshots/           # Capturas versionadas de telas
 ├── docs/evidence/              # Evidências visuais (antes/depois, menu, 3 jogos)
 ├── android/                    # Projeto Capacitor Android
-├── .github/workflows/          # CI, validação, segurança, SAST, Pages e Docker
+├── .github/
+│   ├── release-drafter.yml     # Configuração do Release Drafter
+│   └── workflows/              # CI, guardrails base-actions, Pages e Docker
 └── Dockerfile                  # Build Vite (Node 22) servido por nginx
 ```
 
