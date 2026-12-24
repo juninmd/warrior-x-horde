@@ -85,6 +85,7 @@ vi.mock('../src/input', () => ({
     initializeMousePosition: vi.fn(),
     vibrate: vi.fn(),
     triggerHaptic: vi.fn(),
+    updateKeyboardMovement: vi.fn(),
     getMouseX: vi.fn().mockReturnValue(240),
 }));
 
