@@ -985,7 +985,11 @@ export function initWarriorGame(): void {
   if (pauseBtnTop) gameLifecycle.addEventListener(pauseBtnTop, 'click', () => togglePause());
 
   const settingsBtn = document.getElementById('settingsBtn');
-  if (settingsBtn) gameLifecycle.addEventListener(settingsBtn, 'click', () => toggleSettingsMenu());
+  if (settingsBtn) gameLifecycle.addEventListener(settingsBtn, 'click', () => {
+    // Freeze the run first; it stays paused after the menu closes, so the player resumes when ready
+    if (gameState.isStarted && !gameState.isPaused) togglePause();
+    toggleSettingsMenu();
+  });
 
   const storyCloseBtn = document.querySelector('.story-close-btn');
   if (storyCloseBtn) gameLifecycle.addEventListener(storyCloseBtn, 'click', () => {

@@ -7,6 +7,13 @@ import { GameState, Entities } from '../src/types';
 import * as audio from '../src/audio';
 import * as renderer from '../src/renderer';
 
+// The game wires this button when it is imported
+vi.hoisted(() => {
+  const btn = document.createElement('button');
+  btn.id = 'settingsBtn';
+  document.body.appendChild(btn);
+});
+
 // Mock shooting BEFORE imports
 vi.mock('../src/shooting', () => ({
   activateSuperCannon: vi.fn(),
@@ -181,5 +188,19 @@ describe('Game Interactions', () => {
         expect(gameState.isPaused).toBe(true);
     });
 
+    it('pauses the run when the settings are opened, and keeps it paused after they close', () => {
+        const btn = document.getElementById('settingsBtn') as HTMLButtonElement;
+        gameState.isStarted = true;
+        gameState.isPaused = false;
+
+        btn.click();
+        expect(gameState.isPaused).toBe(true);
+        const modal = document.getElementById('settingsModal') as HTMLElement;
+        expect(modal.style.display).toBe('flex');
+
+        modal.querySelector<HTMLButtonElement>('.settings-close-btn')!.click();
+        expect(modal.style.display).toBe('none');
+        expect(gameState.isPaused).toBe(true);
+    });
   });
 });

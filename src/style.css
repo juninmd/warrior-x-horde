@@ -549,6 +549,8 @@ body {
   flex-direction: column;
   z-index: 2000;
 }
+/* Opened from the pause menu, so it has to sit above it */
+.settings-modal { z-index: 2100; }
 .pause-modal.active {
   display: flex !important;
   animation: fadeIn 0.2s ease-out;
@@ -694,7 +696,7 @@ body {
   border-radius: var(--r-sm);
   color: var(--text);
   cursor: pointer;
-  width: 110px;
+  width: 122px;
   font-family: inherit;
   font-weight: 800;
   font-size: 14px;

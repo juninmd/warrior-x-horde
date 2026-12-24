@@ -87,7 +87,7 @@ describe('UI Settings', () => {
     const btn = document.getElementById('soundBtn') as HTMLButtonElement;
 
     // Initial state: ON (not muted)
-    expect(btn.innerText).toBe('ON');
+    expect(btn.innerText).toBe('LIGADO');
 
     // Click to mute
     // @ts-ignore
@@ -95,7 +95,7 @@ describe('UI Settings', () => {
     btn.click();
 
     expect(mockSettings.soundEnabled).toBe(false);
-    expect(btn.innerText).toBe('OFF');
+    expect(btn.innerText).toBe('DESLIGADO');
 
     // Click to unmute
     // @ts-ignore
@@ -105,7 +105,7 @@ describe('UI Settings', () => {
     btn.click();
 
     expect(mockSettings.soundEnabled).toBe(true);
-    expect(btn.innerText).toBe('ON');
+    expect(btn.innerText).toBe('LIGADO');
     expect(audio.playMusic).toHaveBeenCalled();
   });
 
@@ -113,15 +113,15 @@ describe('UI Settings', () => {
     setupSettingsUI();
     const btn = document.getElementById('hapticsBtn') as HTMLButtonElement;
 
-    expect(btn.innerText).toBe('ON');
+    expect(btn.innerText).toBe('LIGADO');
 
     btn.click();
     expect(mockSettings.hapticsEnabled).toBe(false);
-    expect(btn.innerText).toBe('OFF');
+    expect(btn.innerText).toBe('DESLIGADO');
 
     btn.click();
     expect(mockSettings.hapticsEnabled).toBe(true);
-    expect(btn.innerText).toBe('ON');
+    expect(btn.innerText).toBe('LIGADO');
     expect(input.vibrate).toHaveBeenCalledWith(50);
   });
 
@@ -134,12 +134,12 @@ describe('UI Settings', () => {
     // Auto -> High
     btn.click();
     expect(mockSettings.quality).toBe('high');
-    expect(btn.innerText).toBe('HIGH');
+    expect(btn.innerText).toBe('ALTA');
 
     // High -> Low
     btn.click();
     expect(mockSettings.quality).toBe('low');
-    expect(btn.innerText).toBe('LOW');
+    expect(btn.innerText).toBe('BAIXA');
 
     // Low -> Auto
     btn.click();
@@ -165,7 +165,7 @@ describe('UI Settings', () => {
      const closeBtn = buttons[buttons.length - 1]; // Assume last is Close based on logic
 
      // Verify text to be sure
-     expect(closeBtn.innerText).toBe('CLOSE');
+     expect(closeBtn.innerText).toBe('FECHAR');
 
      closeBtn.click();
      expect(modal.style.display).toBe('none');
@@ -183,7 +183,7 @@ describe('UI Settings', () => {
       toggleSettingsMenu(); // Open
 
       const btn = document.getElementById('soundBtn') as HTMLButtonElement;
-      expect(btn.innerText).toBe('OFF');
+      expect(btn.innerText).toBe('DESLIGADO');
       // Verify color for OFF (red) via class
       expect(btn.classList.contains('off')).toBe(true);
 
@@ -195,7 +195,7 @@ describe('UI Settings', () => {
 
       toggleSettingsMenu(); // Open
 
-      expect(btn.innerText).toBe('ON');
+      expect(btn.innerText).toBe('LIGADO');
       // Verify color for ON (green) via class
       expect(btn.classList.contains('on')).toBe(true);
   });
@@ -239,7 +239,7 @@ describe('UI Settings', () => {
 
       setupSettingsUI();
       const btn = document.getElementById('hapticsBtn') as HTMLButtonElement;
-      expect(btn.innerText).toBe('OFF');
+      expect(btn.innerText).toBe('DESLIGADO');
       expect(btn.classList.contains('off')).toBe(true);
   });
 });
