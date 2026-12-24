@@ -27,6 +27,7 @@ Warrior X Horde Arcade: unified browser arcade in TypeScript/Vite hosting three 
 
 - `index.html` + `src/main.ts`: arcade shell entry; root `/` always renders the initial game selector
 - `src/arcade/`: `app.ts` (router/history/mount-unmount lifecycle/back button), `registry.ts` (lazy-loaded games), `menu.ts`, `arcade.css`
+- `public/sw.js` + `sw-precache.ts`: offline support, registered in `src/main.ts` (production only); the build fills in the file list and the cache version, never edit them by hand
 - `src/games/<id>/index.ts`: per-game adapter exporting `mount(container) => { destroy() }`; injects markup and `<style data-arcade-style>` and tears everything down
 - `src/games/warrior/`: Warrior markup + adapter; engine stays in `src/game.ts` (`initWarriorGame` / `teardownWarriorGame`)
 - `src/games/tower-defense/`: ported Neon Defense React HUD, `game/GameEngine.ts`, systems, sprites, maps/skins, `SoundManager.ts`

@@ -14,3 +14,12 @@ if (root) {
     currentGame: () => app.activeGame,
   };
 }
+
+// Registered by the shell, so all games work offline. The games load after the window 'load' event,
+// and the Android app already ships its files inside the package.
+const isNativeApp = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean } }).Capacitor?.isNativePlatform?.();
+if (import.meta.env.PROD && 'serviceWorker' in navigator && !isNativeApp) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch((err) => console.warn('Service worker not registered', err));
+  });
+}
