@@ -14,22 +14,43 @@ describe('Audio Coverage', () => {
         expect(isMusicMuted()).toBe(true);
     });
 
-    it('should not re-load audio that is already fetching', async () => {
-        const mod = await import('../src/audio');
-        mod.resetAudio();
+    describe('download', () => {
+        const setup = async () => {
+            const mod = await import('../src/audio');
+            const load = vi.spyOn(HTMLAudioElement.prototype, 'load').mockClear();
+            const requested = () => Object.values(mod.audioManager).filter(a => a.preload === 'auto').length;
+            return { mod, load, requested, total: Object.keys(mod.audioManager).length };
+        };
+        const touch = () => document.dispatchEvent(new Event('pointerdown'));
 
-        const loadSpy = vi.spyOn(HTMLMediaElement.prototype, 'load');
-        const originals = Object.values(mod.audioManager).map(a => {
-            Object.defineProperty(a, 'networkState', { value: HTMLMediaElement.NETWORK_LOADING, configurable: true });
-            return a;
+        it('fetches nothing until the player touches the screen', async () => {
+            const { mod, load, requested, total } = await setup();
+            mod.initAudio();
+            expect(requested()).toBe(0);
+            touch();
+            expect(requested()).toBe(total);
+            expect(load).not.toHaveBeenCalled(); // it would restart the downloads
+            mod.resetAudio();
         });
 
-        mod.initAudio();
-        expect(loadSpy).not.toHaveBeenCalled();
+        it('fetches nothing for a muted player until the sound is turned on', async () => {
+            localStorage.setItem('crowdRunnerMute', 'true');
+            const { mod, requested, total } = await setup();
+            mod.initAudio();
+            touch();
+            expect(requested()).toBe(0);
+            mod.toggleMute();
+            expect(requested()).toBe(total);
+            mod.resetAudio();
+        });
 
-        originals.forEach(a => Reflect.deleteProperty(a, 'networkState'));
-        loadSpy.mockRestore();
-        mod.resetAudio();
+        it('stops waiting when the game is closed', async () => {
+            const { mod, requested } = await setup();
+            mod.initAudio();
+            mod.resetAudio();
+            touch();
+            expect(requested()).toBe(0);
+        });
     });
 
     it('should return early if already initialized', () => {

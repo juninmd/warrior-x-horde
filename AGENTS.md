@@ -35,6 +35,7 @@ Warrior X Horde Arcade: unified browser arcade in TypeScript/Vite hosting three 
 - `src/game-lifecycle.ts`: tracks/aborts Warrior rAF, timers and listeners on teardown
 - `src/renderer.ts`, `src/pixi-layer.ts`, `src/gameState.ts`, `src/entities.ts`, `src/boss-ai.ts`, `src/enemy-ai.ts`, `src/perks.ts`, `src/shop*.ts`, `src/rewards.ts`, `src/*-art.ts`, `src/hud.ts`, `src/ui-*.ts`: Warrior systems
 - `tests/`: unit tests (`game-lifecycle.test.ts` covers arcade lifecycle); `tests/e2e/arcade-menu.spec.ts` covers menu, all 3 games, return/switch and deep links
+- `art/unused/`: sprites and sounds that no game loads; kept in the repo, never published. Only put files in `public/` that the code requests
 - `docs/screenshots/`: sample screenshots; `docs/evidence/`: unification evidence. `ROADMAP.md`: planned work
 
 ## Conventions

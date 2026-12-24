@@ -25,7 +25,7 @@ function createAudio(src: string, loop = false, volume = 0.5): HTMLAudioElement 
   const audio = new Audio(src);
   audio.loop = loop;
   audio.volume = volume;
-  audio.preload = 'auto';
+  audio.preload = 'none'; // about 4 MB in total: loadAudio() fetches it when the player starts interacting
   // Ensure src is set for keying
   /* v8 ignore start */
   if (!audio.src && src) {
@@ -46,6 +46,17 @@ export const audioManager: AudioManager = {
   victory: createAudio(`${AUDIO_BASE}wave_complete.wav`, false, 0.5),
 };
 
+const FIRST_GESTURES = ['pointerdown', 'keydown'] as const;
+
+/** Runs on the first touch or key, so the countdown gives the music time to arrive. */
+function loadAudio(): void {
+  if (isMuted) return; // toggleMute() asks again
+  FIRST_GESTURES.forEach(type => document.removeEventListener(type, loadAudio));
+  Object.values(audioManager).forEach((audio: HTMLAudioElement) => {
+    audio.preload = 'auto'; // this alone starts the download; load() on top of it would fetch everything twice
+  });
+}
+
 export function initAudio(): void {
   if (audioInitialized) return;
 
@@ -60,14 +71,7 @@ export function initAudio(): void {
     console.warn('LocalStorage access denied', e);
   }
 
-  // Pré-carregar apenas o que ainda não começou a carregar: `preload = 'auto'`
-  // já dispara o download, e chamar load() de novo aborta a requisição em voo
-  // (net::ERR_ABORTED) e recomeça do zero.
-  Object.values(audioManager).forEach(audio => {
-    if (audio.networkState !== HTMLMediaElement.NETWORK_LOADING && audio.readyState === HTMLMediaElement.HAVE_NOTHING) {
-      audio.load();
-    }
-  });
+  FIRST_GESTURES.forEach(type => document.addEventListener(type, loadAudio));
 
   audioInitialized = true;
 }
@@ -83,6 +87,7 @@ export function stopAllAudio(): void {
 
 export function resetAudio(): void {
   stopAllAudio();
+  FIRST_GESTURES.forEach(type => document.removeEventListener(type, loadAudio));
   audioInitialized = false;
   isMuted = false;
   lastPlayedMap.clear();
@@ -148,8 +153,7 @@ export function toggleMute(): boolean {
   if (isMuted) {
     stopAllMusic();
   } else {
-    // Se desmutar durante o jogo, retomar música?
-    // Melhor deixar para o próximo evento de música ou chamada explícita
+    loadAudio();
   }
 
   return isMuted;
