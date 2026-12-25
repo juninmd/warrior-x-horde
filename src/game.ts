@@ -908,6 +908,18 @@ export function triggerSuperCannon(): void {
   /* v8 ignore stop */
 }
 
+/** Shortcuts of the run: P/Esc pauses, Space fires. Holding a key counts as one press. */
+export function handleGameKey(e: KeyboardEvent): void {
+  if (e.key === ' ' && gameState.isStarted && !gameState.isGameOver && !gameState.isPaused) {
+    e.preventDefault(); // no page scroll
+    // The last shop button clicked keeps the focus, and Space would press it again: another purchase
+    if (document.activeElement instanceof HTMLButtonElement) document.activeElement.blur();
+    if (!e.repeat) triggerSuperCannon();
+    return;
+  }
+  if (!e.repeat && (e.key === 'p' || e.key === 'P' || e.key === 'Escape')) togglePause();
+}
+
 // Event listeners
 /** Starts a run; the very first visit watches the story intro first. */
 export function beginRun(): void {
@@ -1108,17 +1120,7 @@ export function initWarriorGame(): void {
   (window as unknown as { toggleSettingsMenu: typeof toggleSettingsMenu }).toggleSettingsMenu = toggleSettingsMenu;
 
   // Adicionar atalho de teclado para pause (P ou Escape)
-  gameLifecycle.addEventListener(document, 'keydown', (e) => {
-    /* v8 ignore start */
-    const key = (e as KeyboardEvent).key;
-    if (key === 'p' || key === 'P' || key === 'Escape') {
-      togglePause();
-    }
-    if (key === ' ') {
-      triggerSuperCannon();
-    }
-    /* v8 ignore stop */
-  });
+  gameLifecycle.addEventListener(document, 'keydown', handleGameKey);
 
   // Capture PWA Install Prompt
   gameLifecycle.addEventListener(window, 'beforeinstallprompt', (e) => {
