@@ -11,7 +11,11 @@ class FakeCache {
   store = new Map<string, Response>();
   match = async (key: string) => this.store.get(new URL(key, ORIGIN).href)?.clone();
   put = async (key: string, res: Response) => { this.store.set(new URL(key, ORIGIN).href, res); };
-  addAll = async (keys: string[]) => { for (const k of keys) await this.put(k, new Response(`cached ${k}`)); };
+  requested: { url: string; cache?: string }[] = [];
+  addAll = async (files: { url: string; cache?: string }[]) => {
+    this.requested.push(...files);
+    for (const { url } of files) await this.put(url, new Response(`cached ${url}`));
+  };
 }
 
 function loadWorker(network: (url: string) => Promise<Response>, source = SOURCE) {
@@ -30,7 +34,8 @@ function loadWorker(network: (url: string) => Promise<Response>, source = SOURCE
     delete: async (k: string) => caches.delete(k),
     match: async (k: string, { cacheName }: { cacheName: string }) => (await open(cacheName)).match(k),
   };
-  new Function('self', 'caches', 'fetch', source)(self, cacheStorage, fetch);
+  class FakeRequest { cache?: string; constructor(public url: string, init: { cache?: string }) { this.cache = init.cache; } }
+  new Function('self', 'caches', 'fetch', 'Request', source)(self, cacheStorage, fetch, FakeRequest);
   const run = async (type: string) => { let p; handlers[type]({ waitUntil: (x: Promise<unknown>) => { p = x; } }); await p; };
   const request = async (path: string, { range, mode = 'no-cors', method = 'GET' }: { range?: string; mode?: string; method?: string } = {}) => {
     let p: Promise<Response> | undefined;
@@ -97,6 +102,18 @@ describe('service worker', () => {
     await sw.run('install');
     await sw.run('activate');
     expect([...sw.caches.keys()].sort()).toEqual(['another-project-v1', 'crowd-runner-dev']);
+  });
+
+  it('asks the server again when it fills the cache, so an old page is never stored with new files', async () => {
+    const sw = loadWorker(offline);
+    await sw.run('install');
+    expect(sw.caches.get('crowd-runner-dev')!.requested).toEqual([{ url: './', cache: 'no-cache' }]);
+  });
+
+  it('does not store the polling of the multiplayer relay', async () => {
+    const sw = loadWorker(async () => basic('0{"sid":"a"}'));
+    expect(await sw.request('/socket.io/?EIO=4&transport=polling&t=abc')).toBeUndefined();
+    expect(sw.caches.size).toBe(0);
   });
 
   it('leaves other origins and non-GET requests alone', async () => {

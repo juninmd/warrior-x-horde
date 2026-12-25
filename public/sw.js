@@ -9,7 +9,10 @@ const CACHE_NAME = CACHE_PREFIX + VERSION;
 
 // No skipWaiting(): an open tab keeps the cached files of its own version until it is closed.
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(['./', ...PRECACHE])));
+  // 'no-cache' asks the server again: GitHub Pages lets the browser reuse a page for 10 minutes, and an old
+  // page next to the new files would ask, offline, for bundles that are not in this cache.
+  const files = ['./', ...PRECACHE].map((url) => new Request(url, { cache: 'no-cache' }));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(files)));
 });
 
 self.addEventListener('activate', (event) => {
@@ -70,5 +73,7 @@ async function assetResponse(request) {
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET' || !request.url.startsWith(self.location.origin)) return;
-  event.respondWith(request.mode === 'navigate' ? pageResponse(request) : assetResponse(request));
+  if (request.mode === 'navigate') event.respondWith(pageResponse(request));
+  // Published files never carry a query; the multiplayer relay polls the same origin with one.
+  else if (!request.url.includes('?')) event.respondWith(assetResponse(request));
 });
