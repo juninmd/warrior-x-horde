@@ -1136,15 +1136,6 @@ export function initWarriorGame(): void {
     }
     /* v8 ignore stop */
   });
-
-  // Service Worker Registration
-  if ('serviceWorker' in navigator) {
-    gameLifecycle.addEventListener(window, 'load', () => {
-      navigator.serviceWorker.register('./sw.js')
-        .then(() => console.log('SW Registered'))
-        .catch((err) => console.log('SW Failed', err));
-    });
-  }
 }
 
 export function teardownWarriorGame(): void {
