@@ -35,6 +35,7 @@ vi.mock('../src/audio', () => ({
 vi.mock('../src/input', () => ({
     setupInput: vi.fn(),
     initializeMousePosition: vi.fn(),
+    updateKeyboardMovement: vi.fn(),
     getMouseX: vi.fn(() => 0),
     setGameStateRef: vi.fn(),
     setInputScale: vi.fn(),

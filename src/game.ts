@@ -15,7 +15,8 @@ import { updateBossAttacks, resolveEnemyBullets } from './boss-ai';
 import { updateEnemyRanged } from './enemy-ai';
 import { updateSpawns, resetSpawnerState } from './spawner';
 import { updateMovement } from './movement';
-import { setupInput, getMouseX, initializeMousePosition, setGameStateRef, triggerHaptic } from './input';
+import { armyMargin } from './army-geometry';
+import { setupInput, getMouseX, updateKeyboardMovement, initializeMousePosition, setGameStateRef, triggerHaptic } from './input';
 import { setInputScale } from './input-state';
 import { updateShooting, updateBullets, updateSuperCannon, activateSuperCannon } from './shooting';
 import { initAudio, playMusic, playSound, stopAllMusic, audioManager, isMusicMuted } from './audio';
@@ -359,7 +360,9 @@ export function fixedUpdate(dt: number): void {
       gameState.warpEffectTimer -= dtFactor;
   }
 
-  // Atualizar movimento
+  // Atualizar movimento (teclado para na borda útil, para a volta responder na hora)
+  const margin = armyMargin(entities.playerArmy.aliveCount);
+  updateKeyboardMovement(dt, margin, BASE_WIDTH - margin);
   const inputX = gameState.isDying ? entities.playerArmy.centerX : getMouseX();
   updateMovement(entities, gameState, BASE_WIDTH, inputX, dtFactor);
 

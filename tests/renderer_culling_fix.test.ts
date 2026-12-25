@@ -13,6 +13,7 @@ vi.mock('../src/game', () => ({
 vi.mock('../src/input', () => ({
     virtualJoystick: { draw: vi.fn() },
     setInputScale: vi.fn(),
+    updateKeyboardMovement: vi.fn(),
     getMouseX: vi.fn(),
     initializeMousePosition: vi.fn(),
     resetInput: vi.fn(),

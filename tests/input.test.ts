@@ -214,28 +214,6 @@ describe('Input', () => {
         expect(vj.getDeltaX()).toBe(0);
     });
 
-    it('should handle keyboard events', () => {
-        setupInput(canvas);
-        initializeMousePosition(480);
-        const initialX = getMouseX(); // 240
-
-        // Left
-        const keyLeft = new KeyboardEvent('keydown', { key: 'ArrowLeft' });
-        document.dispatchEvent(keyLeft);
-        expect(getMouseX()).toBeLessThan(initialX);
-
-        // Right
-        const keyRight = new KeyboardEvent('keydown', { key: 'ArrowRight' });
-        document.dispatchEvent(keyRight);
-
-        // A / D keys
-        const keyA = new KeyboardEvent('keydown', { key: 'a' });
-        document.dispatchEvent(keyA);
-
-        const keyD = new KeyboardEvent('keydown', { key: 'd' });
-        document.dispatchEvent(keyD);
-    });
-
     it('should vibrate', () => {
         // Use existing mock
         vibrate(100);

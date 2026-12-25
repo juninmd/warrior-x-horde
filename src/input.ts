@@ -2,7 +2,7 @@
 import { GameState } from './types';
 import { SettingsManager } from './settings';
 import { virtualJoystick, getCurrentScale } from './input-state';
-import { SENSITIVITY, BASE_WIDTH } from './constants';
+import { SENSITIVITY, BASE_WIDTH, KEYBOARD_SPEED } from './constants';
 import { gameLifecycle } from './game-lifecycle';
 
 export { setInputScale, virtualJoystick, VirtualJoystick } from './input-state';
@@ -16,6 +16,10 @@ let activeTouchId: number | null = null;
 let touchStartX = 0;
 let armyStartX = 0;
 
+// Teclas de direção mantidas pressionadas (a repetição do SO não influencia o movimento)
+const KEY_DIRECTION: Record<string, -1 | 1> = { arrowleft: -1, a: -1, arrowright: 1, d: 1 };
+const heldKeys = new Set<string>();
+
 export function getMouseX(): number {
   return mouseX;
 }
@@ -27,7 +31,21 @@ export function setGameStateRef(gs: GameState): void {
 export function resetInput(): void {
   activeTouchId = null;
   isDragging = false;
+  heldKeys.clear();
   virtualJoystick.end();
+}
+
+/** Moves the target once per fixed step; opposite keys cancel out. */
+export function updateKeyboardMovement(dtMs: number, minX = 0, maxX = BASE_WIDTH): void {
+  let left = 0;
+  let right = 0;
+  for (const key of heldKeys) {
+    if (KEY_DIRECTION[key] < 0) left = 1;
+    else right = 1;
+  }
+  const direction = right - left;
+  if (direction === 0) return;
+  mouseX = Math.max(minX, Math.min(maxX, mouseX + direction * KEYBOARD_SPEED * dtMs / 1000));
 }
 
 // Converter coordenadas da tela para coordenadas do canvas
@@ -193,23 +211,16 @@ export function setupInput(canvas: HTMLCanvasElement, onTouchEffect?: (x: number
   });
   /* v8 ignore stop */
 
-  // Keyboard events for desktop
+  // Keyboard (desktop): only tracks which keys are down; updateKeyboardMovement() moves the army
   gameLifecycle.addEventListener(document, 'keydown', (e) => {
-    const canvas = document.getElementById('gameCanvas') as HTMLCanvasElement;
-    /* v8 ignore start */
-    if (!canvas) return;
-    /* v8 ignore stop */
-
-    const step = 30;
-    if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') {
-      mouseX = Math.max(0, mouseX - step);
-      isDragging = true;
-    }
-    if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') {
-      mouseX = Math.min(BASE_WIDTH, mouseX + step);
-      isDragging = true;
-    }
+    const key = e.key.toLowerCase();
+    if (key in KEY_DIRECTION && !e.ctrlKey && !e.metaKey && !e.altKey) heldKeys.add(key);
   });
+  gameLifecycle.addEventListener(document, 'keyup', (e) => {
+    heldKeys.delete(e.key.toLowerCase());
+  });
+  // A keyup is never delivered to a window that lost focus
+  gameLifecycle.addEventListener(window, 'blur', () => heldKeys.clear());
 }
 
 export function initializeMousePosition(canvasWidth: number): void {

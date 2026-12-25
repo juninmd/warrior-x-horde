@@ -26,6 +26,7 @@ vi.mock('../src/renderer', () => ({
 
 vi.mock('../src/input', () => ({
     setupInput: vi.fn(),
+    updateKeyboardMovement: vi.fn(),
     getMouseX: vi.fn(() => 240),
     initializeMousePosition: vi.fn(),
     setGameStateRef: vi.fn(),

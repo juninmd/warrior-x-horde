@@ -5,6 +5,7 @@ import { GameState, Entities } from '../src/types';
 // Mocks
 vi.mock('../src/input', () => ({
   virtualJoystick: { active: false, alpha: 0 },
+  updateKeyboardMovement: vi.fn(),
   getMouseX: () => 0,
   setInputScale: vi.fn(),
   setGameStateRef: vi.fn(),

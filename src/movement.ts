@@ -1,7 +1,7 @@
 // movement.ts - Sistema de movimento
 import { roadWorldBounds } from './perspective';
 import { Entities, GameState, Army } from './types';
-import { armyRadius } from './army-geometry';
+import { armyMargin, armyRadius } from './army-geometry';
 export { armyRadius };
 
 // Frame-rate independent smoothing factor.
@@ -14,8 +14,7 @@ function smoothFactor(rate: number, dtFactor: number): number {
 
 export function updateArmyPosition(army: Army, targetX: number, canvasWidth: number, dtFactor: number): void {
   // Limitar movimento horizontal
-  // Keep big formations on screen: margin grows with the army radius (capped so steering room remains)
-  const margin = Math.max(50, Math.min(110, 30 + armyRadius(army.aliveCount) * 0.8));
+  const margin = armyMargin(army.aliveCount);
   const minX = margin;
   const maxX = canvasWidth - margin;
   army.targetX = Math.max(minX, Math.min(maxX, targetX));
