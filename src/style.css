@@ -1125,11 +1125,12 @@ button {
 
 /* ---- UX pass, part 2: layout fixes ------------------------------------ */
 
-/* Right column (top → bottom): pause, settings, "?" … shop rail (bottom-up). Left: ⚡ SUPER */
-.shop-help-btn { top: 146px; right: 8px; }
+/* Right column (top → bottom): pause, settings … shop rail (bottom-up). Left: ⚡ SUPER.
+   "?" sits beside settings: a third button in the column does not fit above the shop on 360px phones */
+.shop-help-btn { top: 108px; right: 70px; width: 54px; height: 54px; }
 .shop-container { bottom: 58px; max-height: calc(100% - 230px); }
 .shop-btn { width: 54px; height: 54px; }
-.shop-help { bottom: 58px; max-height: calc(100% - 160px); }
+.shop-help { bottom: 58px; max-height: calc(100% - 226px); } /* starts below "?", which also closes it */
 .super-cannon-container { bottom: 58px; left: 10px; }
 
 /* Controls only exist while playing (the start screen owns the stage otherwise) */
@@ -1191,7 +1192,7 @@ body:not(.playing) .shop-help { display: none !important; }
 @media (max-height: 560px) {
   /* landscape: controls move to the left column so the right edge belongs to the shop */
   .top-controls { right: auto; left: 6px; top: 66px; }
-  .shop-help-btn { right: auto; left: 6px; top: 66px; margin-top: 82px; }
+  .shop-help-btn { right: auto; left: 6px; top: 66px; margin-top: 120px; } /* below pause and settings */
   .shop-help { right: 60px; }
 }
 
