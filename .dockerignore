@@ -1,0 +1,11 @@
+.git
+node_modules
+dist
+coverage
+test-results
+android
+docs
+tests
+*.psd
+Apocalypse Character Pack
+The Female Adventurer - Free
