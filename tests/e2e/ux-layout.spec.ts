@@ -69,6 +69,13 @@ for (const vp of VIEWPORTS) {
         }
         expect(t.x + t.width).toBeLessThanOrEqual(canvas.x + canvas.width + 0.5);
       }
+
+      // … nor with each other
+      const [pause, settings, help] = await Promise.all(topSel.map(s => box(page, s)));
+      for (const [a, b] of [[pause!, settings!], [settings!, help!], [pause!, help!]]) {
+        const overlap = a.x < b.x + b.width && a.x + a.width > b.x && a.y < b.y + b.height && a.y + a.height > b.y;
+        expect(overlap, 'pause, settings and help are apart').toBe(false);
+      }
       await page.screenshot({ path: `${SHOTS}/20-ux-${vp.name}-play.png` });
     });
 
