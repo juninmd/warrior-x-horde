@@ -77,12 +77,12 @@ describe('UI Settings Coverage', () => {
     // Click to turn ON
     contrastBtn.click();
     expect(sm.highContrastEnabled).toBe(true);
-    expect(contrastBtn.innerText).toBe('ON');
+    expect(contrastBtn.innerText).toBe('LIGADO');
 
     // Click to turn OFF
     contrastBtn.click();
     expect(sm.highContrastEnabled).toBe(false);
-    expect(contrastBtn.innerText).toBe('OFF');
+    expect(contrastBtn.innerText).toBe('DESLIGADO');
   });
 
   it('should show high contrast as ON when it is already enabled at setup', () => {
@@ -91,7 +91,7 @@ describe('UI Settings Coverage', () => {
 
     setupSettingsUI();
     const contrastBtn = document.getElementById('contrastBtn') as HTMLButtonElement;
-    expect(contrastBtn.innerText).toBe('ON');
+    expect(contrastBtn.innerText).toBe('LIGADO');
 
     sm.highContrastEnabled = false;
   });

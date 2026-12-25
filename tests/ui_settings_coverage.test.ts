@@ -68,7 +68,7 @@ describe('UI Settings Coverage', () => {
     (isMusicMuted as any).mockReturnValue(true);
     toggleSettingsMenu();
     const btn = document.getElementById('soundBtn');
-    expect(btn?.innerText).toBe('OFF');
+    expect(btn?.innerText).toBe('DESLIGADO');
   });
 
   it('should handle Sound Toggle click', () => {
@@ -81,7 +81,7 @@ describe('UI Settings Coverage', () => {
 
     expect(vibrate).toHaveBeenCalled();
     expect(SettingsManager.getInstance().soundEnabled).toBe(false);
-    expect(btn?.innerText).toBe('OFF');
+    expect(btn?.innerText).toBe('DESLIGADO');
   });
 
   it('should play music when unmuting if game is active', () => {
@@ -100,7 +100,7 @@ describe('UI Settings Coverage', () => {
 
     if (btn) btn.dispatchEvent(new Event('click'));
     expect(SettingsManager.getInstance().hapticsEnabled).toBe(false);
-    expect(btn?.innerText).toBe('OFF');
+    expect(btn?.innerText).toBe('DESLIGADO');
 
     if (btn) btn.dispatchEvent(new Event('click'));
     expect(SettingsManager.getInstance().hapticsEnabled).toBe(true);
@@ -113,7 +113,7 @@ describe('UI Settings Coverage', () => {
 
     if (btn) btn.dispatchEvent(new Event('click')); // HIGH
     expect(SettingsManager.getInstance().quality).toBe('high');
-    expect(btn?.innerText).toBe('HIGH');
+    expect(btn?.innerText).toBe('ALTA');
 
     if (btn) btn.dispatchEvent(new Event('click')); // LOW
     expect(SettingsManager.getInstance().quality).toBe('low');

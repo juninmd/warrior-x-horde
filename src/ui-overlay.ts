@@ -730,7 +730,7 @@ export function createPauseModal(
     modal.style.display = 'none';
 
     const title = document.createElement('h1');
-    title.innerText = 'PAUSED';
+    title.innerText = 'PAUSADO';
     title.className = 'pause-title';
 
     const createBtn = (text: string, onClick: () => void, className: string = '', ariaLabel?: string) => {
@@ -747,10 +747,10 @@ export function createPauseModal(
         return btn;
     };
 
-    const resumeBtn = createBtn('RESUME', onResume, 'resume', 'Continuar jogo');
-    const restartBtn = createBtn('RESTART', onRestart, '', 'Reiniciar jogo');
-    const settingsBtn = createBtn('SETTINGS', onSettings, '', 'Configurações');
-    const quitBtn = createBtn('QUIT', () => window.location.reload(), 'quit', 'Sair do jogo');
+    const resumeBtn = createBtn('CONTINUAR', onResume, 'resume', 'Continuar jogo');
+    const restartBtn = createBtn('REINICIAR', onRestart, '', 'Reiniciar jogo');
+    const settingsBtn = createBtn('CONFIGURAÇÕES', onSettings, '', 'Configurações');
+    const quitBtn = createBtn('SAIR', () => window.location.reload(), 'quit', 'Sair do jogo');
 
     modal.appendChild(title);
     modal.appendChild(resumeBtn);

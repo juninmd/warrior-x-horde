@@ -34,17 +34,17 @@ describe('UI Settings Power Saver Coverage', () => {
 
     const btn = document.getElementById('powerBtn') as HTMLButtonElement;
     expect(btn).not.toBeNull();
-    expect(btn.innerText).toBe('OFF');
+    expect(btn.innerText).toBe('DESLIGADO');
 
     // Click to toggle ON
     btn.click();
     expect(QualityManager.getInstance().settings.powerSavingMode).toBe(true);
-    expect(btn.innerText).toBe('ON');
+    expect(btn.innerText).toBe('LIGADO');
 
     // Click to toggle OFF
     btn.click();
     expect(QualityManager.getInstance().settings.powerSavingMode).toBe(false);
-    expect(btn.innerText).toBe('OFF');
+    expect(btn.innerText).toBe('DESLIGADO');
   });
 
   it('should initialize with Power Saver ON if setting is true', () => {
@@ -54,6 +54,6 @@ describe('UI Settings Power Saver Coverage', () => {
 
     const btn = document.getElementById('powerBtn') as HTMLButtonElement;
     expect(btn).not.toBeNull();
-    expect(btn.innerText).toBe('ON');
+    expect(btn.innerText).toBe('LIGADO');
   });
 });

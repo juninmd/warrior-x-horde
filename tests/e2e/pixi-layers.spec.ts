@@ -78,6 +78,18 @@ test.describe('PixiJS rendering layers', () => {
     await page.locator('#settingsBtn').click();
     await page.waitForTimeout(300);
     await page.screenshot({ path: `${SHOTS}/12-pixi-settings.png` });
+    expect(await page.evaluate(() => (window as any).__wxh.isPaused())).toBe(true);
+    await page.getByRole('button', { name: 'FECHAR' }).click();
+  });
+
+  test('settings opened from the pause menu can be used and closed', async ({ page }) => {
+    await startGame(page);
+    await page.locator('#pauseBtnTop').click();
+    await page.locator('#pauseModal').getByRole('button', { name: 'Configurações' }).click();
+    await page.locator('#hapticsBtn').click({ timeout: 3000 });
+    await page.getByRole('button', { name: 'FECHAR' }).click({ timeout: 3000 });
+    await expect(page.locator('#settingsModal')).toBeHidden();
+    await expect(page.locator('#pauseModal')).toBeVisible();
   });
 
   test('mobile viewport renders layers correctly', async ({ browser }) => {
