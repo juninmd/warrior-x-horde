@@ -9,12 +9,11 @@ RUN pnpm install --frozen-lockfile
 COPY . .
 RUN pnpm run build
 
-# Final stage
+# Final stage: runs as a non-root user (DS-0002)
 FROM nginx:alpine
+COPY nginx.conf /etc/nginx/nginx.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
-EXPOSE 80
-CMD ["nginx", "-g", "daemon off;"]
-
-# executa app sem privilegio (DS-0002)
 RUN addgroup -g 10001 app && adduser -u 10001 -G app -s /bin/sh -D app
 USER app
+EXPOSE 8080
+CMD ["nginx", "-g", "daemon off;"]
