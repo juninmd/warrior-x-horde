@@ -1,7 +1,7 @@
 # Build stage
 # Node 25+ não distribui mais o corepack; instalamos o pnpm direto via npm
 # (versão igual à de packageManager no package.json).
-FROM node:22-slim AS builder
+FROM node:24-slim AS builder
 WORKDIR /app
 RUN npm install -g pnpm@10.33.2
 COPY package.json pnpm-lock.yaml ./

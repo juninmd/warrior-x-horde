@@ -9,7 +9,7 @@ Warrior X Horde Arcade: unified browser arcade in TypeScript/Vite hosting three 
 - Tower Defense: React 19 + Tailwind CSS 4 + Canvas 2D + Web Audio API
 - Agar: vanilla ES modules + Canvas 2D + optional Socket.IO multiplayer
 - Tests: Vitest with JSDOM, Playwright for E2E
-- Package manager: pnpm 10.33.2 (`packageManager`), Node 22 in CI
+- Package manager: pnpm 10.33.2 (`packageManager`), Node 24 in CI
 - Mobile: Capacitor (`capacitor.config.ts`, `android/`)
 
 ## Commands
